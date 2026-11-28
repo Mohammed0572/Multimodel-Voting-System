@@ -21,7 +21,7 @@ Pillow>=12.3.0,<13; python_version < "3.11"
 # face-recognition-models still imports pkg_resources (removed in setuptools 81).
 setuptools>=78.1.1,<81
 dlib-bin>=19.24.0
-opencv-python-headless>=4.8.0,<4.12
+opencv-python-headless>=5.1.0.95,<5.2
 numpy>=1.24.0,<2.0
 
 # ── Rate Limiting ─────────────────────────────
