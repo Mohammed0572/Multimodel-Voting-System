@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useWeb3 } from "../context/Web3Context";
 import { Link } from "react-router-dom";
+import { useLanguage } from "../context/LanguageContext";
 import { Chakra } from "../components/Chakra";
 import {
   CheckCircle2,
@@ -42,6 +43,7 @@ const COLORS = ["#ff671f", "#1e40af", "#046a38", "#0b1f3a", "#64748b"];
 const SYMBOLS = ["🪷", "✋", "🌾", "🚲", "⊘"];
 
 const Voting = () => {
+  const { t } = useLanguage();
   const {
     account,
     contract,
@@ -195,7 +197,7 @@ const Voting = () => {
           setCredentialReady(false);
           setStage("sealed");
           setVoteError(null);
-          announceVoiceMessage("Your vote is confirmed on the blockchain.");
+          announceVoiceMessage(t("Your vote is confirmed on the blockchain."));
           return;
         }
         if (result.status === "FAILED") {
@@ -211,7 +213,7 @@ const Voting = () => {
     };
     timer = window.setTimeout(poll, 3000);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [stage]);
+  }, [stage, t]);
 
   // NOTA must be registered on-chain by an administrator. A client-only
   // candidate ID would be rejected by the contract as invalid.
@@ -260,7 +262,7 @@ const Voting = () => {
       setCredentialReady(false);
       setStage("sealed");
       announceVoiceMessage(
-        "Your vote has been recorded successfully. Your ballot is sealed on the blockchain. Thank you for voting.",
+        t("Your vote has been recorded successfully. Your ballot is sealed on the blockchain. Thank you for voting."),
       );
 
     } catch (error) {
@@ -270,7 +272,7 @@ const Voting = () => {
           ? error.message
           : "Vote submission could not be confirmed. Check status before retrying.";
       setVoteError(message);
-      announceVoiceMessage(message);
+      announceVoiceMessage(t(message));
       try {
         const result = await getVoteStatus();
         if (["NONE", "FAILED"].includes(result.status)) setStage("review");
@@ -288,7 +290,7 @@ const Voting = () => {
       <div className="flex min-h-screen flex-col items-center justify-center bg-paper py-20 text-ink">
         <Chakra size={80} className="text-saffron mb-4" spin />
         <p className="font-medium text-muted-foreground">
-          Connecting to Blockchain...
+          {t("Connecting to Blockchain...")}
         </p>
       </div>
     );
@@ -298,12 +300,11 @@ const Voting = () => {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-paper py-20 text-ink px-6 text-center">
         <h2 className="text-2xl font-bold text-red-600 mb-4">
-          Blockchain Connection Failed
+          {t("Blockchain Connection Failed")}
         </h2>
-        <p className="text-muted-foreground mb-4 max-w-md">{error}</p>
+        <p className="text-muted-foreground mb-4 max-w-md">{t(error)}</p>
         <p className="text-sm">
-          Please ensure MetaMask is connected, unlock the account, and refresh
-          the page.
+          {t("Please ensure MetaMask is connected, unlock the account, and refresh the page.")}
         </p>
       </div>
     );
@@ -311,17 +312,17 @@ const Voting = () => {
 
   const chosen = displayCandidates.find((c) => c.id === selectedCandidateId);
   const profileFields = [
-    { label: "Name", value: session?.name || "Not available", icon: User },
-    { label: "USN", value: session?.usn || "Not available", icon: IdCard },
-    { label: "Date of birth", value: session?.dob || "Not available", icon: BadgeCheck },
+    { label: t("Name"), value: session?.name || t("Not available"), icon: User },
+    { label: t("USN"), value: session?.usn || t("Not available"), icon: IdCard },
+    { label: t("Date of birth"), value: session?.dob || t("Not available"), icon: BadgeCheck },
     {
-      label: "Branch",
-      value: session?.branch || "Not available",
+      label: t("Branch"),
+      value: session?.branch || t("Not available"),
       icon: MapPin,
     },
     {
-      label: "Validity",
-      value: session?.validity || "Not available",
+      label: t("Validity"),
+      value: session?.validity || t("Not available"),
       icon: BadgeCheck,
     },
   ];
@@ -332,22 +333,24 @@ const Voting = () => {
 
       {/* Header */}
       <header className="border-b border-hairline bg-paper">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-4">
           <Link to="/" className="flex items-center gap-3">
             <Chakra size={28} className="text-ashoka" />
             <span className="font-display text-lg font-semibold">
-              Prajatantra
+              {t("Prajatantra")}
             </span>
           </Link>
           <div className="flex items-center gap-6 text-sm">
             <div className="hidden text-right md:block">
               <div className="font-medium text-ink">
-                Voter · {session?.voter_id || "Unknown"}
+                {t("Voter")} · {session?.voter_id || t("Unknown")}
               </div>
               <div className="text-xs text-muted-foreground">
                 {account
-                  ? `Network account ${account.substring(0, 6)}...${account.substring(account.length - 4)}`
-                  : "Read-only network session"}
+                  ? t("Network account {account}", {
+                      account: `${account.substring(0, 6)}...${account.substring(account.length - 4)}`,
+                    })
+                  : t("Read-only network session")}
               </div>
             </div>
             <button
@@ -358,7 +361,7 @@ const Voting = () => {
               }}
               className="inline-flex items-center gap-2 rounded-md border border-hairline px-3 py-2 text-sm hover:border-ink"
             >
-              <LogOut className="size-4" /> Sign out
+              <LogOut className="size-4" /> {t("Sign out")}
             </button>
           </div>
         </div>
@@ -370,42 +373,42 @@ const Voting = () => {
           <div className="flex flex-wrap items-start justify-between gap-6">
             <div>
               <div className="text-xs uppercase tracking-[0.2em] text-india-green">
-                Election Status
+                {t("Election Status")}
               </div>
               <h1 className="mt-2 font-display text-3xl font-semibold md:text-4xl">
                 {electionName ||
                   (electionState === 1
-                    ? "Election in Progress"
+                    ? t("Election in Progress")
                     : electionState === 2
-                      ? "Election Ended"
-                      : "Election Not Started")}
+                      ? t("Election Ended")
+                      : t("Election Not Started"))}
               </h1>
               <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="size-4" /> Local Constituency
+                  <MapPin className="size-4" /> {t("Local Constituency")}
                 </span>
                 <span
                   className={`inline-flex items-center gap-1.5 ${eligibility?.eligible ? "text-india-green" : "text-saffron"}`}
                 >
                   <ShieldCheck className="size-4" />{" "}
                   {eligibility?.eligible
-                    ? "Eligibility verified"
-                    : "Eligibility pending"}
+                    ? t("Eligibility verified")
+                    : t("Eligibility pending")}
                 </span>
                 {hasVoted && (
                   <span className="inline-flex items-center gap-1.5 text-india-green">
-                    <CheckCircle2 className="size-4" /> Voted
+                    <CheckCircle2 className="size-4" /> {t("Voted")}
                   </span>
                 )}
               </div>
             </div>
             <div className="rounded-md bg-paper-warm px-4 py-3 text-right">
               <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                Private voting session
+                {t("Private voting session")}
               </div>
               {account ? (
                 <div className="font-mono text-sm font-semibold text-india-green mt-1">
-                  Connected
+                  {t("Connected")}
                 </div>
               ) : (
                 <button
@@ -413,7 +416,7 @@ const Voting = () => {
                   onClick={() => void connectWallet()}
                   className="mt-1 font-mono text-sm font-semibold text-saffron hover:underline"
                 >
-                  Connect network
+                  {t("Connect network")}
                 </button>
               )}
             </div>
@@ -427,9 +430,8 @@ const Voting = () => {
           >
             <ShieldCheck className="mt-0.5 size-5 shrink-0" />
             <div>
-              <strong>Secure voting session ready.</strong> Your one-time
-              credential is protected in an HttpOnly cookie and will be consumed
-              when you submit your ballot.
+              <strong>{t("Secure voting session ready.")}</strong>{" "}
+              {t("Your one-time credential is protected in an HttpOnly cookie and will be consumed when you submit your ballot.")}
             </div>
           </div>
         )}
@@ -438,10 +440,10 @@ const Voting = () => {
           <div className="flex items-center justify-between gap-4">
             <div>
               <div className="text-xs uppercase tracking-[0.2em] text-saffron">
-                Registered voter
+                {t("Registered voter")}
               </div>
               <h2 className="mt-2 font-display text-2xl font-semibold">
-                Voter profile
+                {t("Voter profile")}
               </h2>
             </div>
           </div>
@@ -476,7 +478,7 @@ const Voting = () => {
           <>
             {isCheckingEligibility ? (
               <section className="mt-10 rounded-md border border-hairline bg-paper p-8 text-center text-muted-foreground">
-                Checking your voter eligibility…
+                {t("Checking your voter eligibility…")}
               </section>
             ) : !eligibility?.eligible ? (
               <section
@@ -484,37 +486,37 @@ const Voting = () => {
                 aria-labelledby="eligibility-heading"
               >
                 <div className="text-xs uppercase tracking-[0.2em] text-saffron">
-                  Eligibility check
+                  {t("Eligibility check")}
                 </div>
                 <h2
                   id="eligibility-heading"
                   className="mt-2 font-display text-2xl font-semibold"
                 >
                   {eligibility
-                    ? "You are not eligible to vote yet"
-                    : "We could not confirm your eligibility"}
+                    ? t("You are not eligible to vote yet")
+                    : t("We could not confirm your eligibility")}
                 </h2>
                 <p className="mt-3 text-sm text-muted-foreground">
                   {eligibility
-                    ? "Your face was authenticated, but your CSBS ID card has not been approved by the administrator. Please register your details or contact the election administrator."
-                    : "Please register your details or contact the election administrator before trying again."}
+                    ? t("Your face was authenticated, but your CSBS ID card has not been approved by the administrator. Please register your details or contact the election administrator.")
+                    : t("Please register your details or contact the election administrator before trying again.")}
                 </p>
                 {eligibility && (
                   <div className="mt-5 grid gap-2 rounded-md border border-hairline bg-paper p-4 text-sm sm:grid-cols-2">
                     <span>
-                      <strong>USN:</strong> {eligibility.voter_id}
+                      <strong>{t("USN")}:</strong> {eligibility.voter_id}
                     </span>
                     <span>
-                      <strong>Name:</strong>{" "}
-                      {eligibility.student_name || "Not available"}
+                      <strong>{t("Name")}:</strong>{" "}
+                      {eligibility.student_name || t("Not available")}
                     </span>
                     <span>
-                      <strong>Class:</strong>{" "}
-                      {eligibility.class_name || "Not registered"}
+                      <strong>{t("Class")}:</strong>{" "}
+                      {eligibility.class_name || t("Not registered")}
                     </span>
                     <span>
-                      <strong>Branch:</strong>{" "}
-                      {eligibility.branch || "Not registered"}
+                      <strong>{t("Branch")}:</strong>{" "}
+                      {eligibility.branch || t("Not registered")}
                     </span>
                   </div>
                 )}
@@ -523,30 +525,30 @@ const Voting = () => {
               <>
                 {/* Cast */}
                 <section className="mt-10">
-                  <div className="flex items-end justify-between">
+                  <div className="flex flex-wrap items-end justify-between gap-2">
                     <div>
                       <div className="text-xs uppercase tracking-[0.2em] text-saffron">
-                        Cast your vote
+                        {t("Cast your vote")}
                       </div>
                       <h2 className="mt-2 font-display text-2xl font-semibold">
-                        Choose one candidate
+                        {t("Choose one candidate")}
                       </h2>
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {displayCandidates.length} candidates
+                      {t("{count} candidates", { count: displayCandidates.length })}
                     </div>
                   </div>
 
                   {electionState !== 1 ? (
                     <div className="mt-6 p-8 text-center rounded-md border border-hairline bg-paper text-muted-foreground">
                       {electionState === 0
-                        ? "The election has not started yet."
-                        : "The election has ended."}
+                        ? t("The election has not started yet.")
+                        : t("The election has ended.")}
                     </div>
                   ) : stage === "review" && chosen ? (
                     <div className="mt-6 rounded-md border border-saffron/40 bg-saffron/5 p-5">
                       <div className="text-xs uppercase tracking-[0.2em] text-saffron">
-                        Locked ballot selection
+                        {t("Locked ballot selection")}
                       </div>
                       <div className="mt-2 font-display text-xl font-semibold">
                         {chosen.name}
@@ -557,11 +559,11 @@ const Voting = () => {
                     </div>
                   ) : displayCandidates.length === 0 ? (
                     <div className="mt-6 p-8 text-center rounded-md border border-hairline bg-paper text-muted-foreground">
-                      No candidates are currently registered.
+                      {t("No candidates are currently registered.")}
                     </div>
                   ) : (
                     <fieldset className="mt-6 grid gap-3">
-                      <legend className="sr-only">List of candidates</legend>
+                      <legend className="sr-only">{t("List of candidates")}</legend>
                       {displayCandidates.map((c) => {
                         const active = selectedCandidateId === c.id;
                         return (
@@ -618,19 +620,17 @@ const Voting = () => {
                     aria-labelledby="review-heading"
                   >
                     <div className="text-xs uppercase tracking-[0.2em] text-saffron">
-                      Final review
+                      {t("Final review")}
                     </div>
                     <h3
                       id="review-heading"
                       className="mt-2 font-display text-2xl font-semibold"
                     >
-                      Confirm your selection
+                      {t("Confirm your selection")}
                     </h3>
                     <p className="mt-2 text-sm text-muted-foreground">
-                      You selected <strong>{chosen.name}</strong>. Once you
-                      confirm, your private one-time credential records one
-                      final vote. No voter ID is sent with the ballot, and a
-                      submitted vote cannot be changed.
+                      {t("You selected")} <strong>{chosen.name}</strong>.{" "}
+                      {t("Once you confirm, your private one-time credential records one final vote. No voter ID is sent with the ballot, and a submitted vote cannot be changed.")}
                     </p>
                     <div className="mt-5 flex flex-wrap gap-3">
                       <button
@@ -640,27 +640,27 @@ const Voting = () => {
                         aria-busy={isSubmitting}
                         className="inline-flex items-center gap-2 rounded-md bg-saffron px-4 py-2 text-sm font-semibold text-paper hover:bg-saffron/90 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {isSubmitting ? "Submitting vote..." : "Confirm and seal"}{" "}
+                        {isSubmitting ? t("Submitting vote...") : t("Confirm and seal")}{" "}
                         {!isSubmitting && <ArrowRight className="size-4" />}
                       </button>
                     </div>
                     <div aria-live="polite" className="mt-4 text-sm space-y-1">
                       {isSubmitting && (
                         <p className="text-amber-700">
-                          Submitting your encrypted voting credential to the blockchain...
+                          {t("Submitting your vote to the blockchain...")}
                         </p>
                       )}
 
                       {voteError && (
                         <p role="alert" className="text-red-700 font-medium">
-                          {voteError}
+                          {t(voteError)}
                         </p>
                       )}
 
                       {transactionHash && (
                         <p className="text-emerald-700 font-medium">
-                          Vote recorded. Transaction:{" "}
-                          <code className="bg-emerald-50 px-1.5 py-0.5 rounded font-mono text-xs text-ink">{transactionHash}</code>
+                          {t("Vote recorded. Transaction:")}{" "}
+                          <code className="break-all bg-emerald-50 px-1.5 py-0.5 rounded font-mono text-xs text-ink">{transactionHash}</code>
                         </p>
                       )}
                     </div>
@@ -669,17 +669,17 @@ const Voting = () => {
 
                 {/* Sticky review bar */}
                 {electionState === 1 && stage === "choose" && (
-                  <div className="sticky bottom-6 mt-10 flex items-center justify-between rounded-md border border-hairline bg-ink px-6 py-4 text-paper shadow-[0_20px_50px_-20px_rgba(11,31,58,0.5)]">
+                  <div className="sticky bottom-6 mt-10 flex flex-wrap items-center justify-between gap-3 rounded-md border border-hairline bg-ink px-6 py-4 text-paper shadow-[0_20px_50px_-20px_rgba(11,31,58,0.5)]">
                     <div className="text-sm">
                       {chosen ? (
                         <span>
-                          Selected:{" "}
+                          {t("Selected:")}{" "}
                           <span className="font-semibold">{chosen.name}</span> ·{" "}
                           {chosen.party}
                         </span>
                       ) : (
                         <span className="text-paper/60">
-                          Select a candidate to continue
+                          {t("Select a candidate to continue")}
                         </span>
                       )}
                     </div>
@@ -688,7 +688,7 @@ const Voting = () => {
                       onClick={handleReview}
                       className="inline-flex items-center gap-2 rounded-md bg-saffron px-5 py-2.5 text-sm font-semibold text-paper disabled:cursor-not-allowed disabled:bg-paper/20"
                     >
-                      Review & confirm <ArrowRight className="size-4" />
+                      {t("Review & confirm")} <ArrowRight className="size-4" />
                     </button>
                   </div>
                 )}
@@ -699,15 +699,15 @@ const Voting = () => {
 
         {stage === "sealing" && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 backdrop-blur">
-            <div className="flex flex-col items-center text-paper">
+            <div className="flex flex-col items-center px-6 text-center text-paper">
               <Chakra size={120} className="text-saffron" spin />
               <div className="mt-6 font-display text-2xl">
-                Sealing your ballot on chain…
+                {t("Sealing your ballot on chain…")}
               </div>
-              {voteError && <p role="alert" className="mt-4 max-w-md text-center">{voteError}</p>}
-              <Link to="/" className="mt-4 underline">Return home</Link>
+              {voteError && <p role="alert" className="mt-4 max-w-md text-center">{t(voteError)}</p>}
+              <Link to="/" className="mt-4 underline">{t("Return home")}</Link>
               <div className="mt-2 font-mono text-xs text-paper/60">
-                Waiting for blockchain confirmation. You can safely return to this page.
+                {t("Waiting for blockchain confirmation. You can safely return to this page.")}
               </div>
             </div>
           </div>
@@ -726,49 +726,48 @@ function Receipt({
   txHash: string;
   onReset: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <section className="mt-10 overflow-hidden rounded-md border border-india-green/40 bg-paper">
       <div className="flex items-center gap-3 bg-india-green px-6 py-3 text-paper">
         <CheckCircle2 className="size-5" />
         <span className="text-sm font-semibold">
-          Your vote has been sealed on chain
+          {t("Your vote has been sealed on chain")}
         </span>
       </div>
       <div className="grid gap-8 p-8 md:grid-cols-[1.2fr_1fr]">
         <div>
           <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            Receipt
+            {t("Receipt")}
           </div>
           <h2 className="mt-2 font-display text-3xl font-semibold">
-            Thank you for voting.
+            {t("Thank you for voting.")}
           </h2>
           <p className="mt-3 text-sm text-muted-foreground">
-            Keep this transaction hash to check confirmation on the configured
-            blockchain. Ballot choices are public on the ledger; the service
-            retains a private voter-to-transaction mapping.
+            {t("Keep this transaction hash to check confirmation on the configured blockchain. Ballot choices are public on the ledger; the service retains a private voter-to-transaction mapping.")}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <button
               onClick={() => window.print()}
               className="rounded-md border border-hairline px-4 py-2 text-sm font-medium hover:border-ink"
             >
-              Print receipt
+              {t("Print receipt")}
             </button>
             <button
               onClick={onReset}
               className="rounded-md px-4 py-2 text-sm text-muted-foreground hover:text-ink"
             >
-              Back to dashboard
+              {t("Back to dashboard")}
             </button>
           </div>
         </div>
         <dl className="space-y-3 rounded-md bg-paper-warm p-6 font-mono text-xs">
-          <Row k="Constituency" v="Local / Dev Network" />
-          <Row k="Tx hash" v={txHash || "Pending confirmation"} />
+          <Row k={t("Constituency")} v={t("Local / Dev Network")} />
+          <Row k={t("Tx hash")} v={txHash || t("Pending confirmation")} />
           {candidate && (
-            <Row k="Selection" v={`${candidate.name} · ${candidate.party}`} />
+            <Row k={t("Selection")} v={`${candidate.name} · ${candidate.party}`} />
           )}
-          <Row k="Chain" v="Configured network" />
+          <Row k={t("Chain")} v={t("Configured network")} />
         </dl>
       </div>
     </section>
@@ -777,9 +776,9 @@ function Receipt({
 
 function Row({ k, v }: { k: string; v: string }) {
   return (
-    <div className="flex justify-between gap-4">
+    <div className="flex flex-wrap justify-between gap-2">
       <dt className="text-muted-foreground">{k}</dt>
-      <dd className="text-ink">{v}</dd>
+      <dd className="min-w-0 break-all text-ink">{v}</dd>
     </div>
   );
 }

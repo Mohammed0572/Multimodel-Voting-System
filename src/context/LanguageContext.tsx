@@ -1,298 +1,56 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
+import { languages, type Language } from '../i18n/types';
+import { translator } from '../i18n/translate';
 
-type Language = 'en' | 'hi' | 'kn' | 'ta' | 'ml';
+const preference = 'prajatantra-language';
 
-type Translations = {
-  [key: string]: string;
-};
-
-const dictionary: Record<Language, Translations> = {
-  en: {
-    // Layout
-    'layout.skip_main': 'Skip to main content',
-    'layout.screen_reader': 'Screen Reader Access',
-    'layout.sub': 'प्रजातंत्र ई-वोटिंग प्लेटफॉर्म',
-    'layout.title': 'Prajatantra e-Voting Platform',
-    'layout.desc': 'Multi-Model Blockchain-Based Voting System • Pilot 2026',
-    'layout.btn': 'Languages ▾',
-    'layout.voter_portal': 'Voter Portal',
-    'layout.admin_login': 'Admin Login',
-    'layout.cast_vote': 'Cast Vote',
-    'layout.admin': 'Administration',
-    'layout.logout': 'Logout',
-    // VoterLogin
-    'voter.title': 'Voter Authentication',
-    'voter.subtitle': 'Official Citizen Portal',
-    'voter.id_label': 'Voter Identification Number',
-    'voter.id_placeholder': 'e.g. VTR-84291',
-    'voter.step2': 'Identity Verification (Step 2)',
-    'voter.align_face': 'Please align your face within the frame to verify your identity.',
-    'voter.cam_inactive': 'Camera Inactive',
-    'voter.status': 'Status:',
-    'voter.enable_cam': 'Enable Camera',
-    'voter.verify_btn': 'Verify Identity & Login',
-    'voter.processing': 'Processing...',
-    // AdminLogin
-    'adminlogin.title': 'Administrator Access',
-    'adminlogin.subtitle': 'Provide your secure administrative credentials to access the system.',
-    'adminlogin.id_label': 'Administrator ID',
-    'adminlogin.id_placeholder': 'e.g. ADM-991',
-    'adminlogin.login_btn': 'Secure Admin Login',
-    // Admin
-    'admin.title': 'System Administration',
-    'admin.subtitle': 'Manage official election parameters and candidates.',
-    'admin.reg_candidate': 'Register Candidate',
-    'admin.cand_name': 'Candidate Full Name',
-    'admin.cand_party': 'Political Party / Faction',
-    'admin.add_btn': 'Add to Official Record',
-    'admin.schedule': 'Election Schedule',
-    'admin.start_date': 'Voting Start Date',
-    'admin.end_date': 'Voting End Date',
-    'admin.update_btn': 'Update Official Schedule',
-    // Voting (General/Shared)
-    'voting.title': 'Official Ballot',
-    'voting.subtitle': 'Cast your vote securely using blockchain technology.',
-    'voting.cand_name': 'Candidate Name',
-    'voting.party': 'Party',
-    'voting.action': 'Action',
-    'voting.vote_btn': 'Vote',
-    'voting.confirm': 'Confirm Vote',
-    // Home
-    'home.hero_title1': 'Your vote.',
-    'home.hero_title2': 'Sealed on chain.',
-    'home.hero_desc': "Prajatantra is India's multimodal, blockchain-secured voting platform. Verify with biometrics or facial recognition — and watch your ballot become an immutable record of the world's largest democracy.",
-    'home.secure_login': 'Secure Login',
-    'home.how_it_works': 'How it works',
-    'home.verify_vote': 'Verify vote',
-    'home.security': 'Security',
-    'home.about': 'About',
-  },
-  hi: {
-    'layout.skip_main': 'मुख्य सामग्री पर जाएं',
-    'layout.screen_reader': 'स्क्रीन रीडर एक्सेस',
-    'layout.sub': 'Prajatantra e-Voting Platform',
-    'layout.title': 'प्रजातंत्र ई-वोटिंग प्लेटफॉर्म',
-    'layout.desc': 'मल्टी-मॉडल ब्लॉकचेन-आधारित वोटिंग सिस्टम • पायलट 2026',
-    'layout.btn': 'भाषाएँ ▾',
-    'layout.voter_portal': 'मतदाता पोर्टल',
-    'layout.admin_login': 'व्यवस्थापक लॉगिन',
-    'layout.cast_vote': 'वोट डालें',
-    'layout.admin': 'प्रशासन',
-    'layout.logout': 'लॉग आउट',
-    'voter.title': 'मतदाता प्रमाणीकरण',
-    'voter.subtitle': 'आधिकारिक नागरिक पोर्टल',
-    'voter.id_label': 'मतदाता पहचान संख्या',
-    'voter.id_placeholder': 'जैसे VTR-84291',
-    'voter.step2': 'पहचान सत्यापन (चरण 2)',
-    'voter.align_face': 'कृपया अपनी पहचान सत्यापित करने के लिए फ्रेम के भीतर अपना चेहरा संरेखित करें।',
-    'voter.cam_inactive': 'कैमरा निष्क्रिय',
-    'voter.status': 'स्थिति:',
-    'voter.enable_cam': 'कैमरा सक्षम करें',
-    'voter.verify_btn': 'पहचान सत्यापित करें और लॉगिन करें',
-    'voter.processing': 'प्रसंस्करण...',
-    'adminlogin.title': 'व्यवस्थापक एक्सेस',
-    'adminlogin.subtitle': 'सिस्टम तक पहुंचने के लिए अपने सुरक्षित व्यवस्थापक क्रेडेंशियल प्रदान करें।',
-    'adminlogin.id_label': 'व्यवस्थापक आईडी',
-    'adminlogin.id_placeholder': 'जैसे ADM-991',
-    'adminlogin.login_btn': 'सुरक्षित व्यवस्थापक लॉगिन',
-    'admin.title': 'सिस्टम प्रशासन',
-    'admin.subtitle': 'आधिकारिक चुनाव मापदंडों और उम्मीदवारों का प्रबंधन करें।',
-    'admin.reg_candidate': 'उम्मीदवार पंजीकृत करें',
-    'admin.cand_name': 'उम्मीदवार का पूरा नाम',
-    'admin.cand_party': 'राजनीतिक दल / गुट',
-    'admin.add_btn': 'आधिकारिक रिकॉर्ड में जोड़ें',
-    'admin.schedule': 'चुनाव कार्यक्रम',
-    'admin.start_date': 'मतदान प्रारंभ तिथि',
-    'admin.end_date': 'मतदान समाप्ति तिथि',
-    'admin.update_btn': 'आधिकारिक कार्यक्रम अपडेट करें',
-    'voting.title': 'आधिकारिक मतपत्र',
-    'voting.subtitle': 'ब्लॉकचेन तकनीक का उपयोग करके सुरक्षित रूप से अपना वोट डालें।',
-    'voting.cand_name': 'उम्मीदवार का नाम',
-    'voting.party': 'पार्टी',
-    'voting.action': 'कार्रवाई',
-    'voting.vote_btn': 'वोट दें',
-    'voting.confirm': 'वोट की पुष्टि करें',
-  },
-  kn: {
-    'layout.skip_main': 'ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗಿ',
-    'layout.screen_reader': 'ಸ್ಕ್ರೀನ್ ರೀಡರ್ ಪ್ರವೇಶ',
-    'layout.sub': 'Prajatantra e-Voting Platform',
-    'layout.title': 'ಪ್ರಜಾತಂತ್ರ ಇ-ವೋಟಿಂಗ್ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್',
-    'layout.desc': 'ಮಲ್ಟಿ-ಮಾಡೆಲ್ ಬ್ಲಾಕ್‌ಚೈನ್-ಆಧಾರಿತ ಮತದಾನ ವ್ಯವಸ್ಥೆ • ಪೈಲಟ್ 2026',
-    'layout.btn': 'ಭಾಷೆಗಳು ▾',
-    'layout.voter_portal': 'ಮತದಾರರ ಪೋರ್ಟಲ್',
-    'layout.admin_login': 'ನಿರ್ವಾಹಕ ಲಾಗಿನ್',
-    'layout.cast_vote': 'ಮತ ಚಲಾಯಿಸಿ',
-    'layout.admin': 'ಆಡಳಿತ',
-    'layout.logout': 'ಲಾಗ್ ಔಟ್',
-    'voter.title': 'ಮತದಾರರ ದೃಢೀಕರಣ',
-    'voter.subtitle': 'ಅಧಿಕೃತ ನಾಗರಿಕ ಪೋರ್ಟಲ್',
-    'voter.id_label': 'ಮತದಾರರ ಗುರುತಿನ ಸಂಖ್ಯೆ',
-    'voter.id_placeholder': 'ಉದಾ. VTR-84291',
-    'voter.step2': 'ಗುರುತು ಪರಿಶೀಲನೆ (ಹಂತ 2)',
-    'voter.align_face': 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಗುರುತನ್ನು ಪರಿಶೀಲಿಸಲು ಫ್ರೇಮ್ ಒಳಗೆ ನಿಮ್ಮ ಮುಖವನ್ನು ಜೋಡಿಸಿ.',
-    'voter.cam_inactive': 'ಕ್ಯಾಮೆರಾ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ',
-    'voter.status': 'ಸ್ಥಿತಿ:',
-    'voter.enable_cam': 'ಕ್ಯಾಮೆರಾ ಸಕ್ರಿಯಗೊಳಿಸಿ',
-    'voter.verify_btn': 'ಗುರುತು ಪರಿಶೀಲಿಸಿ & ಲಾಗಿನ್ ಮಾಡಿ',
-    'voter.processing': 'ಪ್ರಕ್ರಿಯೆಗೊಳ್ಳುತ್ತಿದೆ...',
-    'adminlogin.title': 'ನಿರ್ವಾಹಕ ಪ್ರವೇಶ',
-    'adminlogin.subtitle': 'ಸಿಸ್ಟಮ್ ಅನ್ನು ಪ್ರವೇಶಿಸಲು ನಿಮ್ಮ ಸುರಕ್ಷಿತ ನಿರ್ವಾಹಕ ರುಜುವಾತುಗಳನ್ನು ಒದಗಿಸಿ.',
-    'adminlogin.id_label': 'ನಿರ್ವಾಹಕ ಐಡಿ',
-    'adminlogin.id_placeholder': 'ಉದಾ. ADM-991',
-    'adminlogin.login_btn': 'ಸುರಕ್ಷಿತ ನಿರ್ವಾಹಕ ಲಾಗಿನ್',
-    'admin.title': 'ವ್ಯವಸ್ಥೆಯ ಆಡಳಿತ',
-    'admin.subtitle': 'ಅಧಿಕೃತ ಚುನಾವಣಾ ನಿಯತಾಂಕಗಳನ್ನು ಮತ್ತು ಅಭ್ಯರ್ಥಿಗಳನ್ನು ನಿರ್ವಹಿಸಿ.',
-    'admin.reg_candidate': 'ಅಭ್ಯರ್ಥಿಯನ್ನು ನೋಂದಾಯಿಸಿ',
-    'admin.cand_name': 'ಅಭ್ಯರ್ಥಿಯ ಪೂರ್ಣ ಹೆಸರು',
-    'admin.cand_party': 'ರಾಜಕೀಯ ಪಕ್ಷ / ಗುಂಪು',
-    'admin.add_btn': 'ಅಧಿಕೃತ ದಾಖಲೆಗೆ ಸೇರಿಸಿ',
-    'admin.schedule': 'ಚುನಾವಣಾ ವೇಳಾಪಟ್ಟಿ',
-    'admin.start_date': 'ಮತದಾನ ಪ್ರಾರಂಭ ದಿನಾಂಕ',
-    'admin.end_date': 'ಮತದಾನ ಮುಕ್ತಾಯ ದಿನಾಂಕ',
-    'admin.update_btn': 'ಅಧಿಕೃತ ವೇಳಾಪಟ್ಟಿಯನ್ನು ನವೀಕರಿಸಿ',
-    'voting.title': 'ಅಧಿಕೃತ ಮತಪತ್ರ',
-    'voting.subtitle': 'ಬ್ಲಾಕ್‌ಚೈನ್ ತಂತ್ರಜ್ಞಾನವನ್ನು ಬಳಸಿ ಸುರಕ್ಷಿತವಾಗಿ ನಿಮ್ಮ ಮತ ಚಲಾಯಿಸಿ.',
-    'voting.cand_name': 'ಅಭ್ಯರ್ಥಿಯ ಹೆಸರು',
-    'voting.party': 'ಪಕ್ಷ',
-    'voting.action': 'ಕ್ರಿಯೆ',
-    'voting.vote_btn': 'ಮತ ಹಾಕಿ',
-    'voting.confirm': 'ಮತ ಖಚಿತಪಡಿಸಿ',
-  },
-  ta: {
-    'layout.skip_main': 'முக்கிய உள்ளடக்கத்திற்குச் செல்லவும்',
-    'layout.screen_reader': 'ஸ்கிரீன் ரீடர் அணுகல்',
-    'layout.sub': 'Prajatantra e-Voting Platform',
-    'layout.title': 'பிரஜாதந்திரா இ-வோட்டிங் பிளாட்ஃபார்ம்',
-    'layout.desc': 'மல்டி-மாடல் பிளாக்செயின் அடிப்படையிலான வாக்குப்பதிவு அமைப்பு • பைலட் 2026',
-    'layout.btn': 'மொழிகள் ▾',
-    'layout.voter_portal': 'வாக்காளர் தளம்',
-    'layout.admin_login': 'நிர்வாகி உள்நுழைவு',
-    'layout.cast_vote': 'வாக்களிக்கவும்',
-    'layout.admin': 'நிர்வாகம்',
-    'layout.logout': 'வெளியேறு',
-    'voter.title': 'வாக்காளர் அங்கீகாரம்',
-    'voter.subtitle': 'அதிகாரப்பூர்வ குடிமக்கள் தளம்',
-    'voter.id_label': 'வாக்காளர் அடையாள எண்',
-    'voter.id_placeholder': 'எ.கா. VTR-84291',
-    'voter.step2': 'அடையாள சரிபார்ப்பு (படி 2)',
-    'voter.align_face': 'உங்கள் அடையாளத்தை சரிபார்க்க உங்கள் முகத்தை சட்டகத்திற்குள் சீரமைக்கவும்.',
-    'voter.cam_inactive': 'கேமரா செயலற்றது',
-    'voter.status': 'நிலை:',
-    'voter.enable_cam': 'கேமராவை இயக்கு',
-    'voter.verify_btn': 'அடையாளத்தை சரிபார்த்து உள்நுழையவும்',
-    'voter.processing': 'செயலாக்கப்படுகிறது...',
-    'adminlogin.title': 'நிர்வாகி அணுகல்',
-    'adminlogin.subtitle': 'கணினியை அணுக உங்கள் பாதுகாப்பான நிர்வாகி சான்றுகளை வழங்கவும்.',
-    'adminlogin.id_label': 'நிர்வாகி ஐடி',
-    'adminlogin.id_placeholder': 'எ.கா. ADM-991',
-    'adminlogin.login_btn': 'பாதுகாப்பான நிர்வாகி உள்நுழைவு',
-    'admin.title': 'கணினி நிர்வாகம்',
-    'admin.subtitle': 'அதிகாரப்பூர்வ தேர்தல் அளவுருக்கள் மற்றும் வேட்பாளர்களை நிர்வகிக்கவும்.',
-    'admin.reg_candidate': 'வேட்பாளரை பதிவு செய்யவும்',
-    'admin.cand_name': 'வேட்பாளரின் முழு பெயர்',
-    'admin.cand_party': 'அரசியல் கட்சி / பிரிவு',
-    'admin.add_btn': 'அதிகாரப்பூர்வ பதிவில் சேர்க்கவும்',
-    'admin.schedule': 'தேர்தல் அட்டவணை',
-    'admin.start_date': 'வாக்குப்பதிவு தொடங்கும் தேதி',
-    'admin.end_date': 'வாக்குப்பதிவு முடிவு தேதி',
-    'admin.update_btn': 'அதிகாரப்பூர்வ அட்டவணையை புதுப்பிக்கவும்',
-    'voting.title': 'அதிகாரப்பூர்வ வாக்குச்சீட்டு',
-    'voting.subtitle': 'பிளாக்செயின் தொழில்நுட்பத்தைப் பயன்படுத்தி உங்கள் வாக்கை பாதுகாப்பாக அளிக்கவும்.',
-    'voting.cand_name': 'வேட்பாளர் பெயர்',
-    'voting.party': 'கட்சி',
-    'voting.action': 'செயல்',
-    'voting.vote_btn': 'வாக்களிக்கவும்',
-    'voting.confirm': 'வாக்கை உறுதிப்படுத்தவும்',
-  },
-  ml: {
-    // Layout
-    'layout.skip_main': 'പ്രധാന ഉള്ളടക്കത്തിലേക്ക് പോകുക',
-    'layout.screen_reader': 'സ്ക്രീൻ റീഡർ ആക്സസ്',
-    'layout.sub': 'പ്രജാതന്ത്ര ഇ-വോട്ടിംഗ് പ്ലാറ്റ്ഫോം',
-    'layout.title': 'പ്രജാതന്ത്ര ഇ-വോട്ടിംഗ് പ്ലാറ്റ്ഫോം',
-    'layout.desc': 'മൾട്ടി-മോഡൽ ബ്ലോക്ക്ചെയിൻ അടിസ്ഥാനമാക്കിയുള്ള വോട്ടിംഗ് സിസ്റ്റം • പൈലറ്റ് 2026',
-    'layout.btn': 'ഭാഷകൾ ▾',
-    'layout.voter_portal': 'വോട്ടർ പോർട്ടൽ',
-    'layout.admin_login': 'അഡ്മിൻ ലോഗിൻ',
-    'layout.cast_vote': 'വോട്ട് ചെയ്യുക',
-    'layout.admin': 'ഭരണം',
-    'layout.logout': 'ലോഗൗട്ട്',
-    // VoterLogin
-    'voter.title': 'വോട്ടർ ആധികാരികത',
-    'voter.subtitle': 'ഔദ്യോഗിക പൗര പോർട്ടൽ',
-    'voter.id_label': 'വോട്ടർ ഐഡന്റിഫിക്കേഷൻ നമ്പർ',
-    'voter.id_placeholder': 'ഉദാഹരണത്തിന് VTR-84291',
-    'voter.step2': 'ഐഡന്റിറ്റി പരിശോധന (ഘട്ടം 2)',
-    'voter.align_face': 'നിങ്ങളുടെ ഐഡന്റിറ്റി പരിശോധിക്കുന്നതിനായി ദയവായി നിങ്ങളുടെ മുഖം ഫ്രെയിമിനുള്ളിൽ ക്രമീകരിക്കുക.',
-    'voter.cam_inactive': 'ക്യാമറ നിർജ്ജീവമാണ്',
-    'voter.status': 'പദവി:',
-    'voter.enable_cam': 'ക്യാമറ പ്രവർത്തനക്ഷമമാക്കുക',
-    'voter.verify_btn': 'ഐഡന്റിറ്റി പരിശോധിച്ച് ലോഗിൻ ചെയ്യുക',
-    'voter.processing': 'പ്രോസസ്സ് ചെയ്യുന്നു...',
-    // AdminLogin
-    'adminlogin.title': 'അഡ്മിനിസ്ട്രേറ്റർ ആക്സസ്',
-    'adminlogin.subtitle': 'സിസ്റ്റം ആക്സസ് ചെയ്യുന്നതിന് നിങ്ങളുടെ സുരക്ഷിത അഡ്മിനിസ്ട്രേറ്റീവ് യോഗ്യതകൾ നൽകുക.',
-    'adminlogin.id_label': 'അഡ്മിനിസ്ട്രേറ്റർ ഐഡി',
-    'adminlogin.id_placeholder': 'ഉദാഹരണത്തിന് ADM-991',
-    'adminlogin.login_btn': 'സുരക്ഷിത അഡ്മിൻ ലോഗിൻ',
-    // Admin
-    'admin.title': 'സിസ്റ്റം ഭരണം',
-    'admin.subtitle': 'ഔദ്യോഗിക തിരഞ്ഞെടുപ്പ് പാരാമീറ്ററുകളും സ്ഥാനാർത്ഥികളും നിയന്ത്രിക്കുക.',
-    'admin.reg_candidate': 'സ്ഥാനാർത്ഥിയെ രജിസ്റ്റർ ചെയ്യുക',
-    'admin.cand_name': 'സ്ഥാനാർത്ഥിയുടെ മുഴുവൻ പേര്',
-    'admin.cand_party': 'രാഷ്ട്രീയ പാർട്ടി / വിഭാഗം',
-    'admin.add_btn': 'ഔദ്യോഗിക രേഖയിൽ ചേർക്കുക',
-    'admin.schedule': 'തിരഞ്ഞെടുപ്പ് ഷെഡ്യൂൾ',
-    'admin.start_date': 'വോട്ടിംഗ് ആരംഭിക്കുന്ന തീയതി',
-    'admin.end_date': 'വോട്ടിംഗ് അവസാനിക്കുന്ന തീയതി',
-    'admin.update_btn': 'ഔദ്യോഗിക ഷെഡ്യൂൾ അപ്ഡേറ്റ് ചെയ്യുക',
-    // Voting (General/Shared)
-    'voting.title': 'ഔദ്യോഗിക ബാലറ്റ്',
-    'voting.subtitle': 'ബ്ലോക്ക്ചെയിൻ സാങ്കേതികവിദ്യ ഉപയോഗിച്ച് നിങ്ങളുടെ വോട്ട് സുരക്ഷിതമായി രേഖപ്പെടുത്തുക.',
-    'voting.cand_name': 'സ്ഥാനാർത്ഥിയുടെ പേര്',
-    'voting.party': 'പാർട്ടി',
-    'voting.action': 'പ്രവർത്തനം',
-    'voting.vote_btn': 'വോട്ട് ചെയ്യുക',
-    'voting.confirm': 'വോട്ട് സ്ഥിരീകരിക്കുക',
-    // Home
-    'home.hero_title1': 'നിങ്ങളുടെ വോട്ട്.',
-    'home.hero_title2': 'ബ്ലോക്ക്ചെയിനിൽ സുരക്ഷിതമാക്കിയിരിക്കുന്നു.',
-    'home.hero_desc': "ഇന്ത്യയുടെ മൾട്ടിമോഡൽ, ബ്ലോക്ക്ചെയിൻ സുരക്ഷിതമായ വോട്ടിംഗ് പ്ലാറ്റ്ഫോമാണ് പ്രജാതന്ത്ര. ബയോമെട്രിക്സ് ഉപയോഗിച്ച് പരിശോധിക്കുക, നിങ്ങളുടെ ബാലറ്റ് ലോകത്തിലെ ഏറ്റവും വലിയ ജനാധിപത്യത്തിന്റെ മാറ്റമില്ലാത്ത രേഖയായി മാറുന്നത് കാണുക.",
-    'home.secure_login': 'സുരക്ഷിത ലോഗിൻ',
-    'home.how_it_works': 'ഇത് എങ്ങനെ പ്രവർത്തിക്കുന്നു',
-    'home.verify_vote': 'വോട്ട് പരിശോധിക്കുക',
-    'home.security': 'സുരക്ഷ',
-    'home.about': 'കുറിച്ച്',
+function initialLanguage(): Language {
+  try {
+    const saved = localStorage.getItem(preference);
+    return saved && Object.prototype.hasOwnProperty.call(languages, saved) ? saved as Language : 'en';
+  } catch {
+    return 'en';
   }
-};
-
-interface LanguageContextProps {
-  lang: Language;
-  setLang: (lang: Language) => void;
-  t: (key: string) => string;
 }
+
+type LanguageContextProps = {
+  lang: Language;
+  setLang?: (lang: Language) => void;
+  t: ReturnType<typeof translator>;
+};
 
 const LanguageContext = createContext<LanguageContextProps | undefined>(undefined);
 
-export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [lang, setLang] = useState<Language>('en');
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const [homeLanguage, setHomeLanguage] = useState<Language>(initialLanguage);
+  const isHome = pathname === '/';
+  const lang = isHome ? homeLanguage : 'en';
+  const t = useMemo(() => translator(lang), [lang]);
 
-  const t = (key: string): string => {
-    return dictionary[lang]?.[key] || dictionary['en'][key] || key;
-  };
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = t('layout.title') + ' | ' + t('Government of India');
+  }, [lang, t]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(preference, homeLanguage);
+    } catch {
+      // Switching languages still works when storage is disabled.
+    }
+  }, [homeLanguage]);
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t }}>
+    <LanguageContext.Provider value={{ lang, setLang: isHome ? setHomeLanguage : undefined, t }}>
       {children}
     </LanguageContext.Provider>
   );
-};
+}
 
-export const useLanguage = (): LanguageContextProps => {
+export function useLanguage(): LanguageContextProps {
   const context = useContext(LanguageContext);
-  if (!context) {
-    throw new Error('useLanguage must be used within a LanguageProvider');
-  }
+  if (!context) throw new Error('useLanguage must be used within a LanguageProvider');
   return context;
-};
+}

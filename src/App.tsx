@@ -19,10 +19,10 @@ import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
   return (
-    <LanguageProvider>
+    <BrowserRouter>
       <AuthProvider>
-        <Web3Provider>
-          <BrowserRouter>
+        <LanguageProvider>
+          <Web3Provider>
             <Navbar />
             <Routes>
               <Route path="/" element={<Home />} />
@@ -30,26 +30,26 @@ function App() {
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/login" element={<VoterLogin />} />
               <Route path="/register" element={<Registration />} />
-            <Route element={<ProtectedRoute allowedRole="user" />}>
-              <Route path="/voting" element={<Voting />} />
-            </Route>
-            
-            {/* Legacy Layout wrapper for Admin and static pages */}
-            <Route element={<Layout />}>
-              <Route path="/admin-login" element={<AdminLogin />} />
-              <Route element={<ProtectedRoute allowedRole="admin" />}>
-                <Route path="/admin" element={<Admin />} />
+              <Route element={<ProtectedRoute allowedRole="user" />}>
+                <Route path="/voting" element={<Voting />} />
               </Route>
-              <Route path="/terms" element={<Terms />} />
-              <Route path="/privacy" element={<Privacy />} />
-              <Route path="/accessibility" element={<Accessibility />} />
-              <Route path="/contact" element={<Contact />} />
-            </Route>
-          </Routes>
-          </BrowserRouter>
-        </Web3Provider>
+
+              {/* Legacy Layout wrapper for Admin and static pages */}
+              <Route element={<Layout />}>
+                <Route path="/admin-login" element={<AdminLogin />} />
+                <Route element={<ProtectedRoute allowedRole="admin" />}>
+                  <Route path="/admin" element={<Admin />} />
+                </Route>
+                <Route path="/terms" element={<Terms />} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/accessibility" element={<Accessibility />} />
+                <Route path="/contact" element={<Contact />} />
+              </Route>
+            </Routes>
+          </Web3Provider>
+        </LanguageProvider>
       </AuthProvider>
-    </LanguageProvider>
+    </BrowserRouter>
   );
 }
 

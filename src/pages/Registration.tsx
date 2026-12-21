@@ -1,11 +1,14 @@
 import { useRef, useState } from "react";
 import { API_BASE } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
+import type { Values } from "../i18n/types";
 import { createWorker } from "tesseract.js";
 
 import { useCamera } from "../lib/useCamera";
 
 type Status = {
   message: string;
+  values?: Values;
   type: "info" | "success" | "error";
 };
 
@@ -117,7 +120,7 @@ export function extractFields(text: string) {
 }
 
 const Registration = () => {
-
+  const { t } = useLanguage();
   const [step, setStep] = useState(1);
   const [status, setStatus] = useState<Status>({ message: "", type: "info" });
   const [isProcessing, setIsProcessing] = useState(false);
@@ -132,8 +135,8 @@ const Registration = () => {
   const { videoRef, mountedRef, abortRef, startCamera, stopCamera } = useCamera();
   const processingRef = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const updateStatus = (message: string, type: Status["type"] = "info") => {
-    if (mountedRef.current) setStatus({ message, type });
+  const updateStatus = (message: string, type: Status["type"] = "info", values?: Status["values"]) => {
+    if (mountedRef.current) setStatus({ message, type, values });
   };
 
   const waitForVideoFrame = async (video: HTMLVideoElement) => {
@@ -324,14 +327,15 @@ const Registration = () => {
         "success",
       );
     } catch (error) {
-      updateStatus(
-        error instanceof TypeError && error.message === "Failed to fetch"
-          ? `Registration service unavailable at ${API_BASE}. Start the FastAPI backend and try again.`
-          : error instanceof Error
-            ? error.message
-            : "Error occurred.",
-        "error",
-      );
+      if (error instanceof TypeError && error.message === "Failed to fetch") {
+        updateStatus(
+          "Registration service unavailable at {url}. Start the FastAPI backend and try again.",
+          "error",
+          { url: API_BASE },
+        );
+      } else {
+        updateStatus(error instanceof Error ? error.message : "Error occurred.", "error");
+      }
     } finally {
       processingRef.current = false;
       if (mountedRef.current) setIsProcessing(false);
@@ -343,16 +347,16 @@ const Registration = () => {
       <div className="w-full max-w-lg overflow-hidden rounded-md border border-hairline bg-paper shadow-sm">
         <div className="border-b border-hairline bg-paper-warm p-6 text-center">
           <h2 className="font-display text-2xl font-semibold text-ink">
-            Voter Registration / Face Update
+            {t("Voter Registration / Face Update")}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Register a new face profile or submit a replacement for admin review.
+            {t("Register a new face profile or submit a replacement for admin review.")}
           </p>
         </div>
 
         <div className="p-6 sm:p-8 space-y-5">
           {/* Step indicators */}
-          <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground mb-2">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground mb-2">
             {["Upload ID", "Verify Details", "Face Capture"].map((label, i) => (
               <div key={label} className="flex items-center gap-2">
                 <span
@@ -361,7 +365,7 @@ const Registration = () => {
                   {i + 1}
                 </span>
                 <span className={step === i + 1 ? "text-ink" : ""}>
-                  {label}
+                  {t(label)}
                 </span>
                 {i < 2 && <span className="text-hairline">›</span>}
               </div>
@@ -371,11 +375,10 @@ const Registration = () => {
           {step === 1 && (
             <div className="space-y-3">
               <label className="text-sm font-medium text-ink block">
-                Upload your College ID Card
+                {t("Upload your College ID Card")}
               </label>
               <p className="text-xs text-muted-foreground">
-                The system will automatically read your USN, name, branch, DOB,
-                and validity.
+                {t("The system will automatically read your USN, name, branch, DOB, and validity.")}
               </p>
               <label
                 className={`flex flex-col items-center justify-center w-full h-36 border-2 border-dashed rounded-md cursor-pointer transition ${isProcessing ? "border-saffron bg-saffron/5" : "border-hairline hover:border-india-blue bg-paper-warm hover:bg-india-blue-lt/30"}`}
@@ -384,7 +387,7 @@ const Registration = () => {
                   <>
                     <div className="w-6 h-6 border-2 border-saffron border-t-transparent rounded-full animate-spin mb-2" />
                     <span className="text-sm text-saffron font-medium">
-                      Reading ID card...
+                      {t("Reading ID card...")}
                     </span>
                   </>
                 ) : (
@@ -403,10 +406,10 @@ const Registration = () => {
                       />
                     </svg>
                     <span className="text-sm text-muted-foreground">
-                      Click to upload ID card photo
+                      {t("Click to upload ID card photo")}
                     </span>
                     <span className="text-xs text-muted-foreground mt-1">
-                      JPG, PNG, HEIC supported
+                      {t("JPG, PNG, HEIC supported")}
                     </span>
                   </>
                 )}
@@ -423,7 +426,7 @@ const Registration = () => {
                 onClick={skipIDCard}
                 className="text-xs text-india-blue underline w-full text-center"
               >
-                Skip — enter details manually
+                {t("Skip — enter details manually")}
               </button>
             </div>
           )}
@@ -431,70 +434,70 @@ const Registration = () => {
           {step >= 2 && (
             <div className="space-y-4">
               <label className="text-sm font-medium text-ink block border-b pb-2">
-                Verify & Edit Your Details
+                {t("Verify & Edit Your Details")}
               </label>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="col-span-2">
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
                   <label className="text-xs font-medium text-muted-foreground block mb-1">
-                    USN *
+                    {t("USN")} *
                   </label>
                   <input
                     type="text"
                     value={usn}
                     onChange={(e) => setUsn(e.target.value)}
-                    placeholder="Enter USN"
+                    placeholder={t("Enter USN")}
                     autoComplete="off"
                     className="w-full rounded-md border border-hairline px-3 py-2 text-sm focus:border-saffron focus:outline-none"
                   />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="text-xs font-medium text-muted-foreground block mb-1">
-                    Full Name
+                    {t("Full Name")}
                   </label>
                   <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Enter name"
+                    placeholder={t("Enter name")}
                     autoComplete="off"
                     className="w-full rounded-md border border-hairline px-3 py-2 text-sm focus:border-saffron focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="text-xs font-medium text-muted-foreground block mb-1">
-                    Branch
+                    {t("Branch")}
                   </label>
                   <input
                     type="text"
                     value={branch}
                     onChange={(e) => setBranch(e.target.value)}
-                    placeholder="Enter branch"
+                    placeholder={t("Enter branch")}
                     autoComplete="off"
                     className="w-full rounded-md border border-hairline px-3 py-2 text-sm focus:border-saffron focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="text-xs font-medium text-muted-foreground block mb-1">
-                    Date of Birth
+                    {t("Date of Birth")}
                   </label>
                   <input
                     type="text"
                     value={dob}
                     onChange={(e) => setDob(e.target.value)}
-                    placeholder="Enter date of birth"
+                    placeholder={t("Enter date of birth")}
                     autoComplete="off"
                     className="w-full rounded-md border border-hairline px-3 py-2 text-sm focus:border-saffron focus:outline-none"
                   />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="text-xs font-medium text-muted-foreground block mb-1">
-                    Validity
+                    {t("Validity")}
                   </label>
                   <input
                     type="text"
                     value={validity}
                     onChange={(e) => setValidity(e.target.value)}
-                    placeholder="Enter validity"
+                    placeholder={t("Enter validity")}
                     autoComplete="off"
                     className="w-full rounded-md border border-hairline px-3 py-2 text-sm focus:border-saffron focus:outline-none"
                   />
@@ -506,7 +509,7 @@ const Registration = () => {
                   onClick={startWebcam}
                   className="w-full mt-2 bg-saffron text-paper py-2.5 rounded-md font-semibold text-sm"
                 >
-                  Proceed to Face Capture →
+                  {t("Proceed to Face Capture")} →
                 </button>
               )}
             </div>
@@ -514,7 +517,7 @@ const Registration = () => {
 
           <div className={step === 3 ? "block" : "hidden"}>
             <label className="text-sm font-medium text-ink block border-b pb-2 mb-3">
-              Capture Your Face
+              {t("Capture Your Face")}
             </label>
             <div className="relative aspect-video w-full overflow-hidden rounded-md border border-hairline bg-paper-warm mb-4">
               <video
@@ -522,6 +525,7 @@ const Registration = () => {
                 autoPlay
                 playsInline
                 muted
+                aria-label={t("Live camera preview")}
                 className="h-full w-full scale-x-[-1] object-cover"
               />
               <canvas ref={canvasRef} className="hidden" />
@@ -537,16 +541,17 @@ const Registration = () => {
               className="w-full bg-saffron text-paper py-2.5 rounded-md font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isProcessing
-                ? "Registering..."
-                : "📸 Capture & Submit Face Image"}
+                ? t("Registering...")
+                : `📸 ${t("Capture & Submit Face Image")}`}
             </button>
           </div>
 
           {status.message && (
             <div
+              role={status.type === "error" ? "alert" : "status"}
               className={`p-3 border-l-4 rounded-sm text-sm ${status.type === "error" ? "bg-[#FFF5F5] border-danger text-danger" : status.type === "success" ? "bg-india-green-light border-india-green text-india-green" : "bg-india-blue-lt border-india-blue text-india-blue"}`}
             >
-              {status.message}
+              {t(status.message, status.values)}
             </div>
           )}
         </div>

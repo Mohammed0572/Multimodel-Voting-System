@@ -1,3 +1,4 @@
+import { LanguageProvider } from "../context/LanguageContext";
 import { render, screen, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import Analytics from "./Analytics";
@@ -62,7 +63,7 @@ describe("Analytics Component", () => {
   it("renders live election status, turnout KPIs, and candidate bars", async () => {
     render(
       <BrowserRouter>
-        <Analytics />
+        <LanguageProvider><Analytics /></LanguageProvider>
       </BrowserRouter>,
     );
 
@@ -91,7 +92,7 @@ describe("Analytics Component", () => {
 
     render(
       <BrowserRouter>
-        <Analytics />
+        <LanguageProvider><Analytics /></LanguageProvider>
       </BrowserRouter>,
     );
 

@@ -34,13 +34,12 @@ export function announceVoiceMessage(message: string): void {
   utterance.volume = 1;
   utterance.rate = 0.96;
   utterance.pitch = 1;
-  const englishVoice = window.speechSynthesis
-    .getVoices()
-    .find((voice) => voice.lang.toLowerCase().startsWith("en-in")) ??
-    window.speechSynthesis
-      .getVoices()
-      .find((voice) => voice.lang.toLowerCase().startsWith("en"));
-  if (englishVoice) utterance.voice = englishVoice;
+  const language = document.documentElement.lang || "en";
+  utterance.lang = `${language}-IN`;
+  const voices = window.speechSynthesis.getVoices();
+  const voice = voices.find(v => v.lang.toLowerCase() === utterance.lang.toLowerCase())
+    ?? voices.find(v => v.lang.split(/[-_]/)[0] === language);
+  if (voice) utterance.voice = voice;
 
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(utterance);

@@ -10,13 +10,17 @@ const AdminLogin = () => {
   const [adminId, setAdminId] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [status, setStatus] = useState({ message: "", type: "" });
+  const [status, setStatus] = useState<{
+    message: string;
+    type: string;
+    detail?: string;
+  }>({ message: "", type: "" });
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
   const navigate = useNavigate();
 
-  const updateStatus = (msg: string, type: string = "info") => {
-    setStatus({ message: msg, type });
+  const updateStatus = (msg: string, type: string = "info", detail?: string) => {
+    setStatus({ message: msg, type, detail });
   };
 
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
@@ -62,14 +66,15 @@ const AdminLogin = () => {
       } else {
         const errData = await response.json().catch(() => ({}));
         updateStatus(
-          `Failed: ${errData.detail || "Invalid credentials."}`,
+          "Failed: {detail}",
           "error",
+          String(errData.detail || "Invalid credentials."),
         );
         setIsProcessing(false);
       }
     } catch {
       updateStatus(
-        `Authentication service unavailable at ${API_BASE}. Start the FastAPI backend and try again.`,
+        "Authentication service unavailable at {url}. Start the FastAPI backend and try again.",
         "error",
       );
       setIsProcessing(false);
@@ -108,7 +113,7 @@ const AdminLogin = () => {
 
           <div className="flex flex-col gap-1">
             <label htmlFor="adminPassword" className="font-medium text-sm">
-              Password
+              {t("Password")}
             </label>
             <div className="relative">
               <input
@@ -117,13 +122,14 @@ const AdminLogin = () => {
                 value={adminPassword}
                 onChange={(e) => setAdminPassword(e.target.value)}
                 onPaste={handlePaste}
-                placeholder="Enter Password"
+                placeholder={t("Enter Password")}
                 className="gov-input w-full pr-10"
                 maxLength={64}
                 autoComplete="off"
               />
               <button
                 type="button"
+                aria-label={showPassword ? t("Hide password") : t("Show password")}
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
               >
@@ -138,7 +144,11 @@ const AdminLogin = () => {
               aria-live={status.type === "error" ? "assertive" : "polite"}
               className={`p-4 border-l-4 rounded-sm ${status.type === "error" ? "bg-[#FFF5F5] border-danger text-danger" : status.type === "success" ? "bg-india-green-light border-india-green text-india-green" : "bg-india-blue-lt border-india-blue text-india-blue"}`}
             >
-              <strong>{t("voter.status")}</strong> {status.message}
+              <strong>{t("voter.status")}</strong>{" "}
+              {t(status.message, {
+                url: API_BASE,
+                detail: status.detail ? t(status.detail) : "",
+              })}
             </div>
           )}
 

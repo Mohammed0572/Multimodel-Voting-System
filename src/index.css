@@ -80,6 +80,14 @@
   html {
     font-family: var(--font-sans);
   }
+  /* Tracking can separate vowel signs from consonants in Indic scripts. */
+  html:not(:lang(en)) #root {
+    overflow-wrap: anywhere;
+  }
+  html:not(:lang(en)) #root :is(h1, h2, h3, h4, [class*="tracking-"], button, a, label) {
+    letter-spacing: normal;
+    line-height: 1.45;
+  }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);

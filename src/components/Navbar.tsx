@@ -1,3 +1,4 @@
+import { languages, type Language } from "../i18n/types";
 import { Link, useLocation } from "react-router-dom";
 import { Chakra } from "./Chakra";
 import { ArrowRight } from "lucide-react";
@@ -5,7 +6,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { useAuth } from "../context/AuthContext";
 
 export default function Navbar() {
-  const { setLang, t } = useLanguage();
+  const { lang, setLang, t } = useLanguage();
   const { session, logout } = useAuth();
   const location = useLocation();
 
@@ -15,43 +16,33 @@ export default function Navbar() {
 
       {/* Top utility bar */}
       <div className="border-b border-hairline bg-paper-warm">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-2 text-xs text-muted-foreground">
-          <div className="flex items-center gap-3">
-            <span className="font-semibold tracking-wide text-ink">
-              भारत सरकार
-            </span>
-            <span className="text-hairline">|</span>
-            <span>Government of India · Election Commission</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <button onClick={() => setLang('en')} className="font-medium text-ink hover:text-saffron">
-              EN
-            </button>
-            <span className="text-hairline">·</span>
-            <button onClick={() => setLang('hi')} className="font-hindi text-ink hover:text-saffron">
-              हिंदी
-            </button>
-            <span className="text-hairline">·</span>
-            <button onClick={() => setLang('kn')} className="font-medium text-ink hover:text-saffron">
-              ಕನ್ನಡ
-            </button>
-            <span className="text-hairline">·</span>
-            <button onClick={() => setLang('ta')} className="font-medium text-ink hover:text-saffron">
-              தமிழ்
-            </button>
-            <span className="text-hairline">·</span>
-            <button onClick={() => setLang('ml')} className="font-medium text-ink hover:text-saffron">
-              മലയാളം
-            </button>
-            <span className="text-hairline">·</span>
-            <span>Helpline 1950</span>
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs text-muted-foreground sm:px-6">
+          <div>{t("Government of India")} · {t("Election Commission")}</div>
+          <div className="flex flex-wrap items-center gap-2">
+            {setLang && (
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Languages")}>
+                {(Object.keys(languages) as Language[]).map(code => (
+                  <button
+                    key={code}
+                    type="button"
+                    lang={code}
+                    aria-pressed={lang === code}
+                    onClick={() => setLang(code)}
+                    className="rounded px-1.5 py-1 font-medium text-ink hover:text-saffron aria-pressed:bg-ink aria-pressed:text-paper"
+                  >
+                    {languages[code]}
+                  </button>
+                ))}
+              </div>
+            )}
+            <span>{t("Helpline 1950")}</span>
           </div>
         </div>
       </div>
 
       {/* Nav */}
       <header className="sticky top-0 z-40 border-b border-hairline bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center gap-3">
             <Chakra size={32} className="text-ashoka" />
             <div className="leading-tight">
@@ -63,10 +54,10 @@ export default function Navbar() {
               </div>
             </div>
           </Link>
-          <nav className="hidden items-center gap-8 text-sm text-ink md:flex">
+          <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink max-lg:order-last max-lg:w-full">
             <Link to="/results" className="hover:text-saffron font-medium inline-flex items-center gap-1.5 text-ashoka">
               <span className="size-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              Live Results
+              {t("Live Results")}
             </Link>
             {session && session.role === 'user' && (
               <Link to="/voting" className="hover:text-saffron">{t('layout.cast_vote')}</Link>
@@ -75,16 +66,16 @@ export default function Navbar() {
               <Link to="/admin" className="hover:text-saffron">{t('layout.admin')}</Link>
             )}
             <a href="/#how" className="hover:text-saffron">
-              {t('home.how_it_works') || 'How it works'}
+              {t("How it works")}
             </a>
             <a href="/#chain" className="hover:text-saffron">
-              {t('home.verify_vote') || 'Verify vote'}
+              {t("Verify vote")}
             </a>
             <a href="/#security" className="hover:text-saffron">
-              {t('home.security') || 'Security'}
+              {t("Security")}
             </a>
             <a href="/#faq" className="hover:text-saffron">
-              {t('home.about') || 'About'}
+              {t("About")}
             </a>
           </nav>
           {session ? (

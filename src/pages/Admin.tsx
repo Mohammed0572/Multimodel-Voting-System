@@ -9,7 +9,11 @@ import {
   AuditReportData,
 } from "../services/auditReportGenerator";
 
-type Status = { message: string; type: string };
+type Status = {
+  message: string;
+  type: string;
+  values?: Record<string, string>;
+};
 
 type Student = {
   usn: string;
@@ -147,8 +151,12 @@ const Admin = () => {
     }
   }, [contract]);
 
-  const updateStatus = useCallback((message: string, type: string) => {
-    setStatus({ message, type });
+  const updateStatus = useCallback((
+    message: string,
+    type: string,
+    values?: Status["values"],
+  ) => {
+    setStatus({ message, type, values });
     setTimeout(() => setStatus({ message: "", type: "" }), 5000);
   }, []);
 
@@ -289,8 +297,11 @@ const Admin = () => {
         ),
       );
       updateStatus(
-        `${student.usn} marked as ${student.idVerified ? "not verified" : "eligible after ID-card check"}.`,
+        student.idVerified
+          ? "{usn} marked as not verified."
+          : "{usn} marked as eligible after ID-card check.",
         "success",
+        { usn: student.usn },
       );
     } catch (verificationError) {
       console.error(verificationError);
@@ -307,7 +318,12 @@ const Admin = () => {
   };
 
   const handleApproveFaceUpdate = async (student: Student) => {
-    if (voterActionRef.current || !window.confirm(`Activate the replacement face for ${student.usn} after checking their identity?`)) return;
+    if (
+      voterActionRef.current ||
+      !window.confirm(t("Activate the replacement face for {usn} after checking their identity?", {
+        usn: student.usn,
+      }))
+    ) return;
     voterActionRef.current = true;
     setUpdatingStudentUsn(student.usn);
     try {
@@ -324,7 +340,7 @@ const Admin = () => {
           item.usn === student.usn ? { ...item, faceUpdatePending: false } : item,
         ),
       );
-      updateStatus(`Replacement face profile approved for ${student.usn}.`, "success");
+      updateStatus("Replacement face profile approved for {usn}.", "success", { usn: student.usn });
     } catch (approvalError) {
       updateStatus(
         approvalError instanceof Error ? approvalError.message : "Unable to approve the face update.",
@@ -340,7 +356,10 @@ const Admin = () => {
     if (voterActionRef.current) return;
     if (
       !window.confirm(
-        `Delete voter ${student.usn}? This disables login and removes their face profile. Voting history is retained.`,
+        t(
+          "Delete voter {usn}? This disables login and removes their face profile. Voting history is retained.",
+          { usn: student.usn },
+        ),
       )
     ) {
       return;
@@ -362,7 +381,7 @@ const Admin = () => {
       setStudents((current) =>
         current.filter((item) => item.usn !== student.usn),
       );
-      updateStatus(`${student.usn} was deleted.`, "success");
+      updateStatus("{usn} was deleted.", "success", { usn: student.usn });
     } catch (deleteError) {
       console.error(deleteError);
       updateStatus(
@@ -413,8 +432,9 @@ const Admin = () => {
       const owner = await contract.owner();
       if (owner.toLowerCase() !== transactionAccount.toLowerCase()) {
         updateStatus(
-          `Only the contract owner can add candidates. Switch MetaMask to ${owner}.`,
+          "Only the contract owner can add candidates. Switch MetaMask to {owner}.",
           "error",
+          { owner },
         );
         return;
       }
@@ -460,8 +480,9 @@ const Admin = () => {
       updateStatus(
         errorMessage.includes("Not authorized")
           ? "Only the contract owner can add candidates. Switch MetaMask to the deploying account."
-          : `Failed to add candidate: ${errorMessage}`,
+          : "Failed to add candidate: {detail}",
         "error",
+        { detail: errorMessage },
       );
     } finally {
       pendingRef.current = false;
@@ -537,7 +558,7 @@ const Admin = () => {
       }
       const errorMessage =
         startError instanceof Error ? startError.message : String(startError);
-      updateStatus(`Failed to start election: ${errorMessage}`, "error");
+      updateStatus("Failed to start election: {detail}", "error", { detail: errorMessage });
     } finally {
       pendingRef.current = false;
       setPendingAction(null);
@@ -554,7 +575,7 @@ const Admin = () => {
       return;
     }
 
-    if (!window.confirm("End this election permanently? No further ballots can be accepted.")) return;
+    if (!window.confirm(t("End this election permanently? No further ballots can be accepted."))) return;
     pendingRef.current = true;
     setPendingAction("end");
     try {
@@ -594,9 +615,10 @@ const Admin = () => {
       }
       updateStatus(
         endError instanceof Error
-          ? `Failed to end election: ${endError.message}`
+          ? "Failed to end election: {detail}"
           : "Failed to end election. Ensure you are the owner and it is currently active.",
         "error",
+        endError instanceof Error ? { detail: endError.message } : undefined,
       );
     } finally {
       pendingRef.current = false;
@@ -631,8 +653,9 @@ const Admin = () => {
       const currentOwner = await contract.owner();
       if (currentOwner.toLowerCase() !== transactionAccount.toLowerCase()) {
         updateStatus(
-          `Only the current contract owner can create an election. Switch MetaMask to ${currentOwner}.`,
+          "Only the current contract owner can create an election. Switch MetaMask to {owner}.",
           "error",
+          { owner: currentOwner },
         );
         return;
       }
@@ -655,10 +678,13 @@ const Admin = () => {
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(
-          data.detail ||
-            `The new contract was deployed at ${newContractAddress}, but could not be activated.`,
+        if (data.detail) throw new Error(data.detail);
+        updateStatus(
+          "The new contract was deployed at {address}, but could not be activated.",
+          "error",
+          { address: newContractAddress },
         );
+        return;
       }
 
       const election = await response.json();
@@ -802,10 +828,10 @@ const Admin = () => {
 
   const electionLabel =
     electionState === 1
-      ? "Active"
+      ? t("Active")
       : electionState === 2
-        ? "Ended"
-        : "Not Started";
+        ? t("Ended")
+        : t("Not Started");
   const connectedElectionId = String(
     contract?.address || contract?.options?.address || "",
   ).toLowerCase();
@@ -819,13 +845,12 @@ const Admin = () => {
     <div className="gov-panel p-6 sm:p-8">
       <div className="admin-hero mb-8">
         <div>
-          <p className="admin-eyebrow">CLASS ELECTION / ADMIN CONSOLE</p>
+          <p className="admin-eyebrow">{t("CLASS ELECTION / ADMIN CONSOLE")}</p>
           <h1 className="text-3xl sm:text-4xl font-bold font-heading text-[#112e51]">
             {t("admin.title")}
           </h1>
           <p className="text-[#565c65] mt-2">
-            CSBS voter registry, election controls, and candidate management in
-            one place.
+            {t("CSBS voter registry, election controls, and candidate management in one place.")}
           </p>
         </div>
         <div className="admin-status-pill">
@@ -837,14 +862,17 @@ const Admin = () => {
         <div
           className={`mb-6 ${status.type === "error" ? "gov-alert-error" : status.type === "success" ? "gov-alert-success" : "gov-alert-info"} rounded-sm`}
         >
-          <strong>Status:</strong> {status.message}
+          <strong>{t("voter.status")}</strong>{" "}
+          {t(status.message, status.values?.detail
+            ? { ...status.values, detail: t(status.values.detail) }
+            : status.values)}
         </div>
       )}
 
       {error && (
         <div className="gov-alert-error mb-6 rounded-sm" role="status">
-          <strong>Blockchain unavailable:</strong> {error} The voter registry
-          and ID-card checks below remain available.
+          <strong>{t("Blockchain unavailable:")}</strong> {t(error)}{" "}
+          {t("The voter registry and ID-card checks below remain available.")}
         </div>
       )}
 
@@ -854,10 +882,10 @@ const Admin = () => {
       >
         <div className="admin-section-heading">
           <div>
-            <p className="admin-eyebrow">ON-CHAIN TALLY</p>
-            <h2 id="results-heading">Candidate results</h2>
+            <p className="admin-eyebrow">{t("ON-CHAIN TALLY")}</p>
+            <h2 id="results-heading">{t("Candidate results")}</h2>
             <p className="mt-1 text-sm text-[#565c65]">
-              Aggregate vote counts read directly from the deployed voting contract.
+              {t("Aggregate vote counts read directly from the deployed voting contract.")}
             </p>
           </div>
           <button
@@ -866,12 +894,12 @@ const Admin = () => {
             onClick={() => void loadResults()}
             disabled={isLoadingResults || !contract}
           >
-            {isLoadingResults ? "Refreshing…" : "Refresh results"}
+            {isLoadingResults ? t("Refreshing…") : t("Refresh results")}
           </button>
         </div>
         {resultsError && (
           <p className="gov-alert-error m-4 rounded-sm" role="status">
-            {resultsError}
+            {t(resultsError)}
           </p>
         )}
         {finalOutcome?.kind === "winner" && (
@@ -879,11 +907,11 @@ const Admin = () => {
             className="m-4 rounded-sm border border-[#046a38]/30 bg-[#ecfdf3] px-4 py-3 text-[#046a38]"
             role="status"
           >
-            <strong>Election winner:</strong> {finalOutcome.winners[0].name}
+            <strong>{t("Election winner:")}</strong> {finalOutcome.winners[0].name}
             {finalOutcome.winners[0].party
               ? ` (${finalOutcome.winners[0].party})`
               : ""}
-            <span> with {finalOutcome.winners[0].votes} votes.</span>
+            <span>{" "}{t("with {count} votes.", { count: finalOutcome.winners[0].votes })}</span>
           </div>
         )}
         {finalOutcome?.kind === "tie" && (
@@ -891,9 +919,12 @@ const Admin = () => {
             className="m-4 rounded-sm border border-[#f2c078] bg-[#fff8eb] px-4 py-3 text-[#9a5a00]"
             role="status"
           >
-            <strong>Election ended in a tie:</strong>{" "}
+            <strong>{t("Election ended in a tie:")}</strong>{" "}
             {finalOutcome.winners
-              .map((candidate) => `${candidate.name} (${candidate.votes} votes)`)
+              .map((candidate) => t("{name} ({count} votes)", {
+                name: candidate.name,
+                count: candidate.votes,
+              }))
               .join(", ")}
           </div>
         )}
@@ -902,16 +933,16 @@ const Admin = () => {
             className="m-4 rounded-sm border border-[#f2c078] bg-[#fff8eb] px-4 py-3 text-[#9a5a00]"
             role="status"
           >
-            The election ended with no votes recorded. There is no winner.
+            {t("The election ended with no votes recorded. There is no winner.")}
           </div>
         )}
         <div className="admin-table-wrap">
           <table className="admin-table">
             <thead>
               <tr>
-                <th>Candidate</th>
-                <th>Party</th>
-                <th>Votes received</th>
+                <th>{t("Candidate")}</th>
+                <th>{t("voting.party")}</th>
+                <th>{t("Votes received")}</th>
               </tr>
             </thead>
             <tbody>
@@ -920,7 +951,7 @@ const Admin = () => {
                   <td className="font-semibold text-[#112e51]">
                     {candidate.name}
                   </td>
-                  <td>{candidate.party || "Independent"}</td>
+                  <td>{candidate.party || t("Independent")}</td>
                   <td className="font-mono font-bold">{candidate.votes}</td>
                 </tr>
               ))}
@@ -928,12 +959,12 @@ const Admin = () => {
           </table>
           {!isLoadingResults && !resultsError && results.length === 0 && (
             <p className="py-8 text-center text-slate-500">
-              No candidates have been added to this election yet.
+              {t("No candidates have been added to this election yet.")}
             </p>
           )}
         </div>
         <p className="px-4 pb-4 text-xs text-slate-500">
-          Refresh this table manually during voting; it updates after the election ends. It shows totals only, not voter identities or individual ballots.
+          {t("Refresh this table manually during voting; it updates after the election ends. It shows totals only, not voter identities or individual ballots.")}
         </p>
       </section>
 
@@ -944,7 +975,7 @@ const Admin = () => {
             ? "border-amber-300 bg-linear-to-br from-amber-50/50 via-white to-amber-50/30"
             : "border-slate-200"
         }`}
-        aria-label="Cryptographic Audit and Election Reports"
+        aria-label={t("Cryptographic Audit and Election Reports")}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-hairline p-5">
           <div className="flex items-center gap-3">
@@ -956,10 +987,10 @@ const Admin = () => {
             </div>
             <div>
               <h2 className="text-xl font-bold font-heading text-[#112e51]">
-                Cryptographic Election Audit & Official Reports
+                {t("Cryptographic Election Audit & Official Reports")}
               </h2>
               <p className="text-xs text-slate-500">
-                Official Election Commission signed audit package with block hashes, transaction receipts, and digital signature
+                {t("Official Election Commission signed audit package with block hashes, transaction receipts, and digital signature")}
               </p>
             </div>
           </div>
@@ -978,7 +1009,7 @@ const Admin = () => {
                 <line x1="16" y1="17" x2="8" y2="17" />
                 <polyline points="10 9 9 9 8 9" />
               </svg>
-              {isExportingAudit ? "Generating PDF…" : "Export Official Audit Report (PDF)"}
+              {isExportingAudit ? t("Generating PDF…") : t("Export Official Audit Report (PDF)")}
             </button>
 
             <button
@@ -992,7 +1023,7 @@ const Admin = () => {
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
-              Download Audit JSON
+              {t("Download Audit JSON")}
             </button>
 
             <Link
@@ -1000,7 +1031,7 @@ const Admin = () => {
               target="_blank"
               className="inline-flex items-center gap-1.5 text-xs font-medium text-ashoka hover:underline ml-1"
             >
-              <span>View Public Dashboard</span>
+              <span>{t("View Public Dashboard")}</span>
               <svg className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                 <polyline points="15 3 21 3 21 9" />
@@ -1014,37 +1045,37 @@ const Admin = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
             <div className="rounded-xl border border-slate-200 bg-white p-3.5">
               <span className="font-semibold text-slate-500 uppercase tracking-wider block text-[10px]">
-                Cryptographic Audit Scheme
+                {t("Cryptographic Audit Scheme")}
               </span>
               <span className="font-bold text-slate-800 text-sm mt-1 block">
-                SHA-256 Digest + ECDSA Signatures
+                {t("SHA-256 Digest + ECDSA Signatures")}
               </span>
               <span className="text-slate-500 text-[11px] mt-1 block">
-                Certifies block hashes & transaction receipts
+                {t("Certifies block hashes & transaction receipts")}
               </span>
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-3.5">
               <span className="font-semibold text-slate-500 uppercase tracking-wider block text-[10px]">
-                Election Relayer Authority
+                {t("Election Relayer Authority")}
               </span>
-              <span className="font-mono text-slate-800 text-xs mt-1 block truncate" title={contractOwner || "Relayer"}>
-                {contractOwner || "Connected to Smart Contract"}
+              <span className="font-mono text-slate-800 text-xs mt-1 block truncate" title={contractOwner || t("Relayer")}>
+                {contractOwner || t("Connected to Smart Contract")}
               </span>
               <span className="text-slate-500 text-[11px] mt-1 block">
-                Official signer for confirmed ballots
+                {t("Official signer for confirmed ballots")}
               </span>
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-3.5">
               <span className="font-semibold text-slate-500 uppercase tracking-wider block text-[10px]">
-                Ballot Privacy Guarantee
+                {t("Ballot Privacy Guarantee")}
               </span>
               <span className="font-bold text-emerald-700 text-sm mt-1 block">
-                One-Way Credential Hashing
+                {t("One-Way Credential Hashing")}
               </span>
               <span className="text-slate-500 text-[11px] mt-1 block">
-                Prevents double-voting without linking USN
+                {t("Prevents double-voting without linking USN")}
               </span>
             </div>
           </div>
@@ -1053,27 +1084,27 @@ const Admin = () => {
 
       <section
         className="admin-overview-grid"
-        aria-label="CSBS election overview"
+        aria-label={t("CSBS election overview")}
       >
         <div className="admin-stat-card admin-stat-primary">
-          <span className="admin-stat-label">Eligible voters</span>
+          <span className="admin-stat-label">{t("Eligible voters")}</span>
           <strong>{students.length}</strong>
-          <span>CSBS students in SQLite</span>
+          <span>{t("CSBS students in SQLite")}</span>
         </div>
         <div className="admin-stat-card">
-          <span className="admin-stat-label">USN branch</span>
+          <span className="admin-stat-label">{t("USN branch")}</span>
           <strong>CB</strong>
-          <span>Computer Science & Business Systems</span>
+          <span>{t("Computer Science & Business Systems")}</span>
         </div>
         <div className="admin-stat-card">
-          <span className="admin-stat-label">Batches</span>
+          <span className="admin-stat-label">{t("Batches")}</span>
           <strong>2023 + 2024</strong>
-          <span>1KG23 and 1KG24 intake</span>
+          <span>{t("1KG23 and 1KG24 intake")}</span>
         </div>
         <div className="admin-stat-card">
-          <span className="admin-stat-label">Registry range</span>
+          <span className="admin-stat-label">{t("Registry range")}</span>
           <strong>001–059 + 400</strong>
-          <span>Complete class register</span>
+          <span>{t("Complete class register")}</span>
         </div>
       </section>
 
@@ -1083,17 +1114,17 @@ const Admin = () => {
       >
         <div className="admin-section-heading">
           <div>
-            <p className="admin-eyebrow">VOTER ELIGIBILITY</p>
-            <h2 id="roster-heading">CSBS student distribution</h2>
+            <p className="admin-eyebrow">{t("VOTER ELIGIBILITY")}</p>
+            <h2 id="roster-heading">{t("CSBS student distribution")}</h2>
           </div>
           <span className="admin-count-badge">
-            {filteredStudents.length} shown
+            {t("{count} shown", { count: filteredStudents.length })}
           </span>
         </div>
         <div className="admin-distribution">
           <div
             className="admin-donut"
-            aria-label={`${students.length} CSBS students, all in the CB branch`}
+            aria-label={t("{count} CSBS students, all in the CB branch", { count: students.length })}
           >
             <span>
               {students.length}
@@ -1106,36 +1137,37 @@ const Admin = () => {
               <div>
                 <strong>CB · CSBS</strong>
                 <small>
-                  {students.length} students · {students.length ? "100" : "0"}%
-                  of loaded eligible voters
+                  {t("{count} students · {percent}% of loaded eligible voters", {
+                    count: students.length,
+                    percent: students.length ? 100 : 0,
+                  })}
                 </small>
               </div>
             </div>
             <p>
-              Loaded live from the protected SQLite voter registry. Other
-              branches are intentionally excluded by the API query.
+              {t("Loaded live from the protected SQLite voter registry. Other branches are intentionally excluded by the API query.")}
             </p>
           </div>
         </div>
         <div className="admin-roster-toolbar">
           <div>
-            <h3>Eligible student USNs</h3>
-            <p>Loaded from the protected SQLite voter registry</p>
+            <h3>{t("Eligible student USNs")}</h3>
+            <p>{t("Loaded from the protected SQLite voter registry")}</p>
           </div>
           <label className="admin-search">
             <span aria-hidden="true">⌕</span>
             <input
               value={studentSearch}
               onChange={(event) => setStudentSearch(event.target.value)}
-              placeholder="Search USN, e.g. 1KG23CB042"
-              aria-label="Search eligible student USNs"
+              placeholder={t("Search USN, e.g. 1KG23CB042")}
+              aria-label={t("Search eligible student USNs")}
             />
           </label>
         </div>
         <div className="admin-table-wrap">
           {isLoadingStudents && (
             <p className="py-10 text-center text-slate-500">
-              Loading CSBS students from SQLite…
+              {t("Loading CSBS students from SQLite…")}
             </p>
           )}
           {!isLoadingStudents && (
@@ -1144,13 +1176,13 @@ const Admin = () => {
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>USN</th>
-                    <th>Name</th>
-                    <th>Class</th>
-                    <th>Branch</th>
-                    <th>Batch</th>
-                    <th>ID-card check</th>
-                    <th>Actions</th>
+                    <th>{t("USN")}</th>
+                    <th>{t("Name")}</th>
+                    <th>{t("Class")}</th>
+                    <th>{t("Branch")}</th>
+                    <th>{t("Batch")}</th>
+                    <th>{t("ID-card check")}</th>
+                    <th>{t("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1160,7 +1192,7 @@ const Admin = () => {
                       <td className="font-mono font-semibold text-[#112e51]">
                         {student.usn}
                       </td>
-                      <td>{student.studentName || "Name not provided"}</td>
+                      <td>{student.studentName || t("Name not provided")}</td>
                       <td>{student.className}</td>
                       <td>
                         <span className="admin-code-chip">
@@ -1175,9 +1207,9 @@ const Admin = () => {
                             disabled={updatingStudentUsn === student.usn}
                             className="admin-unverified mr-2 disabled:opacity-60"
                             onClick={() => handleApproveFaceUpdate(student)}
-                            title="Approve only after checking the voter’s physical ID card"
+                            title={t("Approve only after checking the voter’s physical ID card")}
                           >
-                            {updatingStudentUsn === student.usn ? "Saving…" : "Approve face update"}
+                            {updatingStudentUsn === student.usn ? t("Saving…") : t("Approve face update")}
                           </button>
                         )}
                         <button
@@ -1189,14 +1221,14 @@ const Admin = () => {
                               : "admin-unverified"} disabled:cursor-wait disabled:opacity-60`
                           }
                           onClick={() => handleEligibilityVerification(student)}
-                          title="Toggle physical ID-card verification"
+                          title={t("Toggle physical ID-card verification")}
                           aria-busy={updatingStudentUsn === student.usn}
                         >
                           {updatingStudentUsn === student.usn
-                            ? "Saving…"
+                            ? t("Saving…")
                             : student.idVerified
-                              ? "ID verified"
-                              : "Verify ID card"}
+                              ? t("ID verified")
+                              : t("Verify ID card")}
                         </button>
                       </td>
                       <td>
@@ -1204,9 +1236,9 @@ const Admin = () => {
                           type="button"
                           className="admin-unverified"
                           onClick={() => handleDeleteVoter(student)}
-                          title={`Delete ${student.usn}`}
+                          title={t("Delete {usn}", { usn: student.usn })}
                         >
-                          Delete
+                          {t("Delete")}
                         </button>
                       </td>
                     </tr>
@@ -1215,7 +1247,7 @@ const Admin = () => {
               </table>
               {filteredStudents.length === 0 && (
                 <p className="py-10 text-center text-slate-500">
-                  No eligible CSBS USN matches that search.
+                  {t("No eligible CSBS USN matches that search.")}
                 </p>
               )}
             </>
@@ -1229,11 +1261,11 @@ const Admin = () => {
       >
         <div className="admin-section-heading">
           <div>
-            <p className="admin-eyebrow">CURRENT ELECTION SESSION</p>
-            <h2 id="turnout-heading">Voter participation</h2>
+            <p className="admin-eyebrow">{t("CURRENT ELECTION SESSION")}</p>
+            <h2 id="turnout-heading">{t("Voter participation")}</h2>
             <p className="mt-1 text-sm text-[#565c65]">
-              {electionName || "Current election"} · {electionLabel}
-              {electionState === 1 ? " · refreshes automatically every 10 seconds" : ""}
+              {electionName || t("Current election")} · {electionLabel}
+              {electionState === 1 ? ` · ${t("refreshes automatically every 10 seconds")}` : ""}
             </p>
           </div>
           <button
@@ -1242,34 +1274,37 @@ const Admin = () => {
             onClick={() => void loadStudents()}
             disabled={isLoadingStudents}
           >
-            {isLoadingStudents ? "Refreshing…" : "Refresh turnout"}
+            {isLoadingStudents ? t("Refreshing…") : t("Refresh turnout")}
           </button>
         </div>
         {turnoutError ? (
           <p className="gov-alert-error m-4 rounded-sm" role="alert">
-            {turnoutError}
+            {t(turnoutError)}
           </p>
         ) : electionSessionMismatch ? (
           <p className="gov-alert-error m-4 rounded-sm" role="alert">
-            The frontend and backend are connected to different election sessions. Stop make demo with Ctrl+C, then run make demo again before relying on voter participation.
+            {t("The frontend and backend are connected to different election sessions. Stop make demo with Ctrl+C, then run make demo again before relying on voter participation.")}
           </p>
         ) : electionState === 0 || electionState === null ? (
           <p className="px-4 py-8 text-center text-slate-500">
-            Start the election to view voter participation for this session.
+            {t("Start the election to view voter participation for this session.")}
           </p>
         ) : (
           <>
             <p className="px-4 pb-3 text-sm font-semibold text-[#112e51]">
-              {students.filter((student) => student.hasVoted).length} of {students.filter((student) => student.idVerified).length} eligible voters have voted.
+              {t("{voted} of {eligible} eligible voters have voted.", {
+                voted: students.filter((student) => student.hasVoted).length,
+                eligible: students.filter((student) => student.idVerified).length,
+              })}
             </p>
             <div className="admin-table-wrap">
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th>USN</th>
-                    <th>Name</th>
-                    <th>ID-card check</th>
-                    <th>Voting status</th>
+                    <th>{t("USN")}</th>
+                    <th>{t("Name")}</th>
+                    <th>{t("ID-card check")}</th>
+                    <th>{t("Voting status")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1278,15 +1313,15 @@ const Admin = () => {
                       <td className="font-mono font-semibold text-[#112e51]">
                         {student.usn}
                       </td>
-                      <td>{student.studentName || "Name not provided"}</td>
-                      <td>{student.idVerified ? "Approved" : "Pending"}</td>
+                      <td>{student.studentName || t("Name not provided")}</td>
+                      <td>{student.idVerified ? t("Approved") : t("Pending")}</td>
                       <td>
                         <span className={student.hasVoted ? "admin-eligible" : "admin-unverified"}>
                           {student.hasVoted
-                            ? "Voted"
+                            ? t("Voted")
                             : student.idVerified
-                              ? "Not voted"
-                              : "Not eligible yet"}
+                              ? t("Not voted")
+                              : t("Not eligible yet")}
                         </span>
                       </td>
                     </tr>
@@ -1295,7 +1330,7 @@ const Admin = () => {
               </table>
               {students.length === 0 && (
                 <p className="py-8 text-center text-slate-500">
-                  No voters are loaded in the registry.
+                  {t("No voters are loaded in the registry.")}
                 </p>
               )}
             </div>
@@ -1313,9 +1348,9 @@ const Admin = () => {
           </div>
           <form onSubmit={handleAddCandidate} className="space-y-4">
             <p className="text-xs text-slate-500 break-all">
-              Connected wallet: {account || "Not connected"}
+              {t("Connected wallet:")} {account || t("Not connected")}
               <br />
-              Contract owner: {contractOwner || "Loading..."}
+              {t("Contract owner:")} {contractOwner || t("Loading...")}
             </p>
             {!account && (
               <button
@@ -1323,7 +1358,7 @@ const Admin = () => {
                 className="btn-primary"
                 onClick={() => void connectWallet()}
               >
-                Connect MetaMask
+                {t("Connect MetaMask")}
               </button>
             )}
             <div>
@@ -1335,7 +1370,7 @@ const Admin = () => {
                 type="text"
                 value={candidateName}
                 onChange={(event) => setCandidateName(event.target.value)}
-                placeholder="e.g. John Doe"
+                placeholder={t("e.g. John Doe")}
                 className="gov-input"
               />
             </div>
@@ -1348,7 +1383,7 @@ const Admin = () => {
                 type="text"
                 value={candidateParty}
                 onChange={(event) => setCandidateParty(event.target.value)}
-                placeholder="e.g. Independent"
+                placeholder={t("e.g. Independent")}
                 className="gov-input"
               />
             </div>
@@ -1357,7 +1392,7 @@ const Admin = () => {
               className="gov-button mt-2"
               disabled={electionState !== 0 || pendingAction !== null}
             >
-              {pendingAction === "candidate" ? "Adding candidate…" : t("admin.add_btn")}
+              {pendingAction === "candidate" ? t("Adding candidate…") : t("admin.add_btn")}
             </button>
           </form>
         </div>
@@ -1365,21 +1400,23 @@ const Admin = () => {
           <div className="flex items-center gap-3 mb-6">
             <div className="p-2 bg-[#005ea2] text-white rounded-full">◷</div>
             <h2 className="text-xl font-bold font-heading text-[#112e51]">
-              {t("admin.schedule") || "Election Controls"}
+              {t("admin.schedule")}
             </h2>
           </div>
           <p className="font-bold mb-4">
-            Current state:{" "}
+            {t("Current state:")}{" "}
             <span className="text-[#046a38]">{electionLabel}</span>
           </p>
           {electionStateError && (
             <p className="gov-alert-error mb-4 rounded-sm" role="alert">
-              Election state could not be refreshed: {electionStateError}
+              {t("Election state could not be refreshed: {detail}", {
+                detail: t(electionStateError),
+              })}
             </p>
           )}
           <div className="mb-5 max-w-xl">
             <label className="gov-input-label" htmlFor="electionName">
-              {electionState === 2 ? "New election name" : "Election name"}
+              {electionState === 2 ? t("New election name") : t("Election name")}
             </label>
             <div className="flex flex-wrap gap-3">
               <input
@@ -1388,11 +1425,9 @@ const Admin = () => {
                 maxLength={120}
                 value={electionName}
                 onChange={(event) => setElectionName(event.target.value)}
-                placeholder={
-                  electionState === 2
-                    ? "e.g. CSBS Student Council Election 2027"
-                    : "e.g. CSBS Student Council Election 2026"
-                }
+                placeholder={t("e.g. CSBS Student Council Election {year}", {
+                  year: electionState === 2 ? 2027 : 2026,
+                })}
                 className="gov-input min-w-64 flex-1"
                 disabled={
                   (electionState !== 0 && electionState !== 2) ||
@@ -1416,18 +1451,18 @@ const Admin = () => {
                 }
               >
                 {pendingAction === "new-election"
-                  ? "Creating election…"
+                  ? t("Creating election…")
                   : isSavingElectionName
-                    ? "Saving…"
+                    ? t("Saving…")
                     : electionState === 2
-                      ? "Create new election"
-                      : "Save election name"}
+                      ? t("Create new election")
+                      : t("Save election name")}
               </button>
             </div>
             <p className="mt-1 text-sm text-[#565c65]">
               {electionState === 2
-                ? "Deploy a fresh contract and activate this election for all voters."
-                : "Set the name before starting. Voters will see it on the voting page."}
+                ? t("Deploy a fresh contract and activate this election for all voters.")
+                : t("Set the name before starting. Voters will see it on the voting page.")}
             </p>
           </div>
           <div className="flex flex-wrap gap-4">
@@ -1442,7 +1477,7 @@ const Admin = () => {
                 electionName.trim() !== savedElectionName
               }
             >
-              {pendingAction === "start" ? "Starting election…" : "Start Election"}
+              {pendingAction === "start" ? t("Starting election…") : t("Start Election")}
             </button>
             <button
               type="button"
@@ -1450,7 +1485,7 @@ const Admin = () => {
               onClick={handleEndElection}
               disabled={electionState !== 1 || pendingAction !== null}
             >
-              {pendingAction === "end" ? "Ending election…" : "End Election"}
+              {pendingAction === "end" ? t("Ending election…") : t("End Election")}
             </button>
           </div>
         </div>

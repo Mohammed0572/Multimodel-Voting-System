@@ -14,6 +14,7 @@ import {
   Clock,
   Radio,
 } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
 import { Chakra } from "../components/Chakra";
 import { API_BASE } from "../services/apiBase";
 
@@ -47,6 +48,7 @@ interface AnalyticsData {
 }
 
 export default function Analytics() {
+  const { t } = useLanguage();
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -112,7 +114,7 @@ export default function Analytics() {
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
           </span>
-          VOTING LIVE IN PROGRESS
+          {t("VOTING LIVE IN PROGRESS")}
         </span>
       );
     }
@@ -120,14 +122,14 @@ export default function Analytics() {
       return (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3.5 py-1 text-xs font-semibold text-amber-800 border border-amber-200">
           <Award className="size-3.5 text-amber-600" />
-          ELECTION CONCLUDED · FINAL RESULTS
+          {t("ELECTION CONCLUDED · FINAL RESULTS")}
         </span>
       );
     }
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-1 text-xs font-semibold text-slate-700 border border-slate-200">
         <Clock className="size-3.5 text-slate-500" />
-        SCHEDULED · NOT STARTED
+        {t("SCHEDULED · NOT STARTED")}
       </span>
     );
   };
@@ -138,28 +140,28 @@ export default function Analytics() {
       <div className="border-b border-hairline bg-paper">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="flex items-start gap-4">
+            <div className="flex min-w-0 items-start gap-4">
               <Chakra size={44} className="text-ashoka shrink-0 mt-1" />
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                    {data?.election_name || "General Election Analytics"}
+                    {data?.election_name || t("General Election Analytics")}
                   </h1>
                   {getStatusBadge()}
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Official Public Results & Immutable Blockchain Turnout Dashboard
+                  {t("Official Public Results & Immutable Blockchain Turnout Dashboard")}
                 </p>
                 {data?.contract_address && (
-                  <div className="mt-2 flex items-center gap-2 text-xs font-mono text-muted-foreground">
-                    <span>Contract:</span>
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-700 font-medium">
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-mono text-muted-foreground">
+                    <span>{t("Contract:")}</span>
+                    <span className="break-all rounded bg-slate-100 px-2 py-0.5 text-slate-700 font-medium">
                       {data.contract_address}
                     </span>
                     <button
                       onClick={handleCopyContract}
                       className="inline-flex items-center gap-1 text-slate-500 hover:text-ink transition-colors cursor-pointer"
-                      title="Copy Address"
+                      title={t("Copy Address")}
                     >
                       {copiedContract ? (
                         <Check className="size-3.5 text-emerald-600" />
@@ -173,10 +175,10 @@ export default function Analytics() {
             </div>
 
             {/* Live refresh controls */}
-            <div className="flex flex-wrap items-center gap-3 self-start md:self-auto">
+            <div className="flex flex-wrap items-center gap-3 self-start md:self-auto md:min-w-64">
               <div className="flex items-center gap-2 rounded-lg border border-hairline bg-paper px-3 py-1.5 text-xs text-muted-foreground shadow-xs">
                 <Radio className={`size-3.5 ${autoRefresh ? "text-emerald-500 animate-pulse" : "text-slate-400"}`} />
-                <label htmlFor={autoRefreshId} className="cursor-pointer select-none">Auto-refresh (4s)</label>
+                <label htmlFor={autoRefreshId} className="cursor-pointer select-none">{t("Auto-refresh (4s)")}</label>
                 <input
                   id={autoRefreshId}
                   type="checkbox"
@@ -192,11 +194,11 @@ export default function Analytics() {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-paper px-3 py-1.5 text-xs font-medium text-ink shadow-xs hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
               >
                 <RefreshCw className={`size-3.5 ${isLoading ? "animate-spin text-saffron" : ""}`} />
-                <span>Refresh</span>
+                <span>{t("Refresh")}</span>
               </button>
 
-              <span className="text-[11px] text-muted-foreground whitespace-nowrap">
-                Updated {lastUpdatedSecondsAgo}s ago
+              <span className="text-[11px] text-muted-foreground">
+                {t("Updated {seconds}s ago", { seconds: lastUpdatedSecondsAgo })}
               </span>
             </div>
           </div>
@@ -206,12 +208,12 @@ export default function Analytics() {
       <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8 space-y-8">
         {error && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 flex items-center justify-between">
-            <span>{error}</span>
+            <span>{t(error)}</span>
             <button
               onClick={() => void fetchAnalytics()}
               className="text-xs font-bold underline hover:text-red-900 cursor-pointer"
             >
-              Retry
+              {t("Retry")}
             </button>
           </div>
         )}
@@ -226,7 +228,7 @@ export default function Analytics() {
                 </div>
                 <div>
                   <div className="text-xs font-bold tracking-wider uppercase text-amber-800">
-                    Official Certified Election Winner
+                    {t("Official Certified Election Winner")}
                   </div>
                   <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink">
                     {data.winner.name}
@@ -236,16 +238,16 @@ export default function Analytics() {
                       {data.winner.party}
                     </span>
                     <span>·</span>
-                    <span>{data.winner.votes} votes ({data.winner.percentage}%)</span>
+                    <span>{t("{count} votes", { count: data.winner.votes })} ({data.winner.percentage}%)</span>
                   </div>
                 </div>
               </div>
 
               <div className="text-right sm:border-l sm:border-amber-200 sm:pl-6">
-                <div className="text-xs text-amber-800 font-medium">Blockchain Certification</div>
+                <div className="text-xs text-amber-800 font-medium">{t("Blockchain Certification")}</div>
                 <div className="mt-1 flex items-center gap-1.5 text-xs font-bold text-emerald-800">
                   <ShieldCheck className="size-4 text-emerald-600" />
-                  Smart Contract Finalized
+                  {t("Smart Contract Finalized")}
                 </div>
               </div>
             </div>
@@ -257,26 +259,26 @@ export default function Analytics() {
           {/* Card 1: Total Votes Cast */}
           <div className="rounded-2xl border border-hairline bg-paper p-5 shadow-xs">
             <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-xs font-semibold uppercase tracking-wider">Ballots Cast</span>
+              <span className="text-xs font-semibold uppercase tracking-wider">{t("Ballots Cast")}</span>
               <Vote className="size-4 text-saffron" />
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
+            <div className="mt-3 flex flex-wrap items-baseline gap-2">
               <span className="font-display text-3xl font-bold text-ink">
                 {data ? data.turnout.total_votes_cast : "-"}
               </span>
               <span className="text-xs text-emerald-700 font-medium flex items-center gap-0.5">
-                <CheckCircle2 className="size-3 text-emerald-600" /> Verified On-Chain
+                <CheckCircle2 className="size-3 text-emerald-600" /> {t("Verified On-Chain")}
               </span>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Cryptographically validated one-time credentials
+              {t("Cryptographically validated one-time credentials")}
             </p>
           </div>
 
           {/* Card 2: Turnout Percentage Dial */}
           <div className="rounded-2xl border border-hairline bg-paper p-5 shadow-xs">
             <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-xs font-semibold uppercase tracking-wider">Voter Turnout</span>
+              <span className="text-xs font-semibold uppercase tracking-wider">{t("Voter Turnout")}</span>
               <TrendingUp className="size-4 text-ashoka" />
             </div>
             <div className="mt-3 flex items-center justify-between">
@@ -285,7 +287,10 @@ export default function Analytics() {
                   {data ? `${data.turnout.turnout_percentage}%` : "-"}
                 </span>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {data ? `${data.turnout.total_votes_cast} of ${data.turnout.total_verified} verified` : ""}
+                  {data ? t("{votes} of {total} verified", {
+                    votes: data.turnout.total_votes_cast,
+                    total: data.turnout.total_verified,
+                  }) : ""}
                 </p>
               </div>
 
@@ -316,39 +321,39 @@ export default function Analytics() {
           {/* Card 3: Eligible Voters */}
           <div className="rounded-2xl border border-hairline bg-paper p-5 shadow-xs">
             <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-xs font-semibold uppercase tracking-wider">Voter Registry</span>
+              <span className="text-xs font-semibold uppercase tracking-wider">{t("Voter Registry")}</span>
               <Users className="size-4 text-india-green" />
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
+            <div className="mt-3 flex flex-wrap items-baseline gap-2">
               <span className="font-display text-3xl font-bold text-ink">
                 {data ? data.turnout.total_verified : "-"}
               </span>
               <span className="text-xs text-muted-foreground">
-                of {data?.turnout.total_registered || 0} registered
+                {t("of {count} registered", { count: data?.turnout.total_registered || 0 })}
               </span>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Biometrically enrolled and approved by admin
+              {t("Biometrically enrolled and approved by admin")}
             </p>
           </div>
 
           {/* Card 4: Blockchain Ledger Height */}
           <div className="rounded-2xl border border-hairline bg-paper p-5 shadow-xs">
             <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-xs font-semibold uppercase tracking-wider">Ledger Height</span>
+              <span className="text-xs font-semibold uppercase tracking-wider">{t("Ledger Height")}</span>
               <ShieldCheck className="size-4 text-ashoka" />
             </div>
-            <div className="mt-3 flex items-baseline gap-2 font-mono">
+            <div className="mt-3 flex flex-wrap items-baseline gap-2 font-mono">
               <span className="font-display text-3xl font-bold text-ink">
                 {data?.latest_block_number ? `#${data.latest_block_number}` : "-"}
               </span>
               <span className="text-xs text-muted-foreground font-sans">
-                Chain {data?.chain_id || 1337}
+                {t("Chain {id}", { id: data?.chain_id || 1337 })}
               </span>
             </div>
             <p className="mt-2 text-xs text-muted-foreground flex items-center gap-1">
               <span className="size-2 rounded-full bg-emerald-500 inline-block"></span>
-              {data?.blockchain_connected ? "Live Node Synced" : "Standby Mode"}
+              {data?.blockchain_connected ? t("Live Node Synced") : t("Standby Mode")}
             </p>
           </div>
         </div>
@@ -358,10 +363,10 @@ export default function Analytics() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-hairline pb-4">
             <div>
               <h3 className="font-display text-lg font-bold text-ink">
-                Candidate Vote Share
+                {t("Candidate Vote Share")}
               </h3>
               <p className="text-xs text-muted-foreground">
-                Real-time tally breakdown and percentage distributions
+                {t("Real-time tally breakdown and percentage distributions")}
               </p>
             </div>
 
@@ -374,7 +379,7 @@ export default function Analytics() {
                     : "text-muted-foreground hover:text-ink"
                 }`}
               >
-                Visual Chart
+                {t("Visual Chart")}
               </button>
               <button
                 onClick={() => setActiveTab("table")}
@@ -384,7 +389,7 @@ export default function Analytics() {
                     : "text-muted-foreground hover:text-ink"
                 }`}
               >
-                Detailed Table
+                {t("Detailed Table")}
               </button>
             </div>
           </div>
@@ -392,7 +397,7 @@ export default function Analytics() {
           <div className="mt-6">
             {(!data?.candidates || data.candidates.length === 0) ? (
               <div className="py-12 text-center text-sm text-muted-foreground">
-                No candidates have been registered for this election yet.
+                {t("No candidates have been registered for this election yet.")}
               </div>
             ) : activeTab === "chart" ? (
               <div className="space-y-6">
@@ -412,27 +417,27 @@ export default function Analytics() {
 
                   return (
                     <div key={candidate.id} className="group">
-                      <div className="flex items-center justify-between text-sm mb-1.5">
-                        <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm mb-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-bold text-ink">{candidate.name}</span>
                           <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700 font-medium">
                             {candidate.party}
                           </span>
                           {isWinner && (
                             <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">
-                              🏆 Winner
+                              🏆 {t("Winner")}
                             </span>
                           )}
                           {!isWinner && isLeader && data.state === "Active" && (
                             <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
-                              Leading
+                              {t("Leading")}
                             </span>
                           )}
                         </div>
 
                         <div className="flex items-baseline gap-2">
                           <span className="font-mono text-sm font-bold text-ink">
-                            {candidate.votes} votes
+                            {t("{count} votes", { count: candidate.votes })}
                           </span>
                           <span className="font-mono text-xs text-muted-foreground">
                             ({candidate.percentage}%)
@@ -457,11 +462,11 @@ export default function Analytics() {
                   <thead>
                     <tr className="border-b border-hairline text-xs font-semibold uppercase text-muted-foreground">
                       <th className="py-3 px-4">#</th>
-                      <th className="py-3 px-4">Candidate Name</th>
-                      <th className="py-3 px-4">Party Affiliation</th>
-                      <th className="py-3 px-4 text-right">Votes</th>
-                      <th className="py-3 px-4 text-right">Share</th>
-                      <th className="py-3 px-4 text-center">Status</th>
+                      <th className="py-3 px-4">{t("Candidate Name")}</th>
+                      <th className="py-3 px-4">{t("Party Affiliation")}</th>
+                      <th className="py-3 px-4 text-right">{t("Votes")}</th>
+                      <th className="py-3 px-4 text-right">{t("Share")}</th>
+                      <th className="py-3 px-4 text-center">{t("Status")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-hairline">
@@ -485,11 +490,11 @@ export default function Analytics() {
                         <td className="py-3 px-4 text-center">
                           {data.winner?.id === cand.id ? (
                             <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700">
-                              🏆 Winner
+                              🏆 {t("Winner")}
                             </span>
                           ) : data.leading_candidate?.id === cand.id && cand.votes > 0 ? (
                             <span className="text-xs font-semibold text-emerald-700">
-                              Leading
+                              {t("Leading")}
                             </span>
                           ) : (
                             <span className="text-xs text-muted-foreground">-</span>
@@ -512,12 +517,10 @@ export default function Analytics() {
             </div>
             <div>
               <h4 className="font-display text-base font-bold text-ink">
-                Cryptographic Audit & Observer Verification
+                {t("Cryptographic Audit & Observer Verification")}
               </h4>
               <p className="mt-1 text-xs text-muted-foreground max-w-2xl leading-relaxed">
-                Every vote cast in this election is cryptographically hashed with a one-time credential and committed
-                to the smart contract ledger. Election administrators can export signed cryptographic audit reports (PDF & JSON)
-                containing all block hashes and transaction logs.
+                {t("The contract records the selected candidate and a hash of the one-time credential. Administrators can export signed audit reports with block hashes and transaction logs in PDF and JSON.")}
               </p>
             </div>
           </div>
@@ -527,7 +530,7 @@ export default function Analytics() {
               to="/admin"
               className="inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-xs font-semibold text-paper shadow-xs hover:bg-saffron transition-colors cursor-pointer"
             >
-              <span>Admin Audit Console</span>
+              <span>{t("Admin Audit Console")}</span>
               <ExternalLink className="size-3.5" />
             </Link>
           </div>

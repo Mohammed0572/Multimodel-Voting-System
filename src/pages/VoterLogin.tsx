@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext";
+import type { Values } from "../i18n/types";
 import { useAuth, API_BASE } from "../context/AuthContext";
 import {
   announceVoiceMessage,
@@ -17,6 +18,7 @@ const VOTER_ID_PATTERN = /^[A-Z0-9/-]{1,64}$/;
 
 type Status = {
   message: string;
+  values?: Values;
   type: "info" | "success" | "error";
 };
 
@@ -36,6 +38,12 @@ const VoterLogin = () => {
   const processingRef = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const navigate = useNavigate();
+
+  // A capture may still be running when the voter changes languages.
+  const voiceTranslator = useRef(t);
+  useEffect(() => {
+    voiceTranslator.current = t;
+  }, [t]);
 
   useEffect(() => {
     if (!isCameraActive) {
@@ -69,10 +77,10 @@ const VoterLogin = () => {
     return () => window.clearInterval(intervalId);
   }, [isCameraActive, videoRef]);
 
-  const updateStatus = (message: string, type: Status["type"] = "info") => {
+  const updateStatus = (message: string, type: Status["type"] = "info", values?: Status["values"]) => {
     if (!mountedRef.current) return;
-    setStatus({ message, type });
-    if (type === "error" || type === "success") announceVoiceMessage(message);
+    setStatus({ message, type, values });
+    if (type === "error" || type === "success") announceVoiceMessage(voiceTranslator.current(message, values));
   };
 
   const toggleVoiceAssistant = () => {
@@ -82,7 +90,7 @@ const VoterLogin = () => {
     setVoiceEnabled(enabled);
     if (enabled) {
       announceVoiceMessage(
-        "Voice guidance is on. I will speak important login updates, errors, and voting confirmations.",
+        t("Voice guidance is on. I will speak important login updates, errors, and voting confirmations."),
       );
     }
   };
@@ -192,7 +200,7 @@ const VoterLogin = () => {
           : "This is an older face profile. One new enrollment and administrator approval will enable quick login.");
       const frames = await captureLiveness(video, canvas, challengeData.challenge, attempt.signal, (message) => {
         updateStatus(message);
-        announceVoiceMessage(message);
+        announceVoiceMessage(voiceTranslator.current(message));
       }, challengeData.capture_mode === "quick" ? "quick" : "guided");
 
       updateStatus("Liveness check and identity verification…");
@@ -238,14 +246,20 @@ const VoterLogin = () => {
       navigate("/voting");
     } catch (error) {
       console.error("Verification error:", error);
-      updateStatus(
-        timedOut ? "Verification took too long. Please start a fresh live check." : error instanceof Error
-          ? error.message === "Failed to fetch"
-            ? `Authentication service unavailable at ${API_BASE}. Start the FastAPI backend and try again.`
-            : error.message
-          : "Network error. Please check the authentication service.",
-        "error",
-      );
+      if (timedOut) {
+        updateStatus("Verification took too long. Please start a fresh live check.", "error");
+      } else if (error instanceof Error && error.message === "Failed to fetch") {
+        updateStatus(
+          "Authentication service unavailable at {url}. Start the FastAPI backend and try again.",
+          "error",
+          { url: API_BASE },
+        );
+      } else {
+        updateStatus(
+          error instanceof Error ? error.message : "Network error. Please check the authentication service.",
+          "error",
+        );
+      }
     } finally {
       window.clearTimeout(timeout);
       lifetimeSignal.removeEventListener("abort", cancelAttempt);
@@ -273,11 +287,11 @@ const VoterLogin = () => {
           >
             <span aria-hidden="true">{voiceEnabled ? "🔊" : "🔈"}</span>
             {isVoiceAssistantSupported()
-              ? `Voice guidance ${voiceEnabled ? "on" : "off"}`
-              : "Voice guidance unavailable in this browser"}
+              ? voiceEnabled ? t("Voice guidance on") : t("Voice guidance off")
+              : t("Voice guidance unavailable in this browser")}
           </button>
           <p className="mt-1 text-xs text-muted-foreground">
-            Speaks login errors and important voting updates.
+            {t("Speaks login errors and important voting updates.")}
           </p>
         </div>
 
@@ -292,7 +306,7 @@ const VoterLogin = () => {
               value={voterId}
               onChange={(event) => setVoterId(event.target.value.toUpperCase())}
               onPaste={handlePaste}
-              placeholder="e.g. VTR-84291"
+              placeholder={t("voter.id_placeholder")}
               className="mt-2 w-full rounded-md border border-hairline bg-paper px-3 py-2 text-sm text-ink placeholder:text-muted-foreground focus:border-saffron focus:outline-none focus:ring-1 focus:ring-saffron"
               maxLength={64}
               autoComplete="off"
@@ -304,7 +318,7 @@ const VoterLogin = () => {
               id="voter-id-help"
               className="mt-1 text-xs text-muted-foreground"
             >
-              Letters, numbers, hyphens, and slashes only.
+              {t("Letters, numbers, hyphens, and slashes only.")}
             </p>
           </div>
 
@@ -322,7 +336,7 @@ const VoterLogin = () => {
                 playsInline
                 muted
                 className="h-full w-full scale-x-[-1] object-cover"
-                aria-label="Live camera preview"
+                aria-label={t("Live camera preview")}
               />
               <canvas ref={canvasRef} className="hidden" />
               {!isCameraActive && (
@@ -348,21 +362,21 @@ const VoterLogin = () => {
               )}
             </div>
             <p className="mt-2 rounded-sm border border-india-blue/20 bg-india-blue-lt px-3 py-2 text-xs leading-relaxed text-india-blue">
-              <strong>Live verification:</strong> Keep your head still. Close both
-              eyes, then open them when prompted.
+              <strong>{t("Live verification:")}</strong>{" "}
+              {t("Keep your head still. Close both eyes, then open them when prompted.")}
             </p>
             <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
               <input type="checkbox" checked={guidedCapture} disabled={isProcessing}
                 onChange={event => setGuidedCapture(event.target.checked)} />
-              Give me more time for the eye prompts
+              {t("Give me more time for the eye prompts")}
             </label>
-            {profileNotice && <p className="mt-2 text-sm text-india-blue" role="note">{profileNotice}</p>}
+            {profileNotice && <p className="mt-2 text-sm text-india-blue" role="note">{t(profileNotice)}</p>}
             {isCameraActive && lightingMessage && (
               <p
                 className={`mt-2 text-xs ${lightingMessage.startsWith("Lighting is low") || lightingMessage.startsWith("The camera looks") ? "text-amber-700" : "text-india-green"}`}
                 aria-live="polite"
               >
-                {lightingMessage}
+                {t(lightingMessage)}
               </p>
             )}
           </div>
@@ -373,7 +387,7 @@ const VoterLogin = () => {
               aria-live={status.type === "error" ? "assertive" : "polite"}
               className={`p-4 border-l-4 rounded-sm ${status.type === "error" ? "bg-[#FFF5F5] border-danger text-danger" : status.type === "success" ? "bg-india-green-light border-india-green text-india-green" : "bg-india-blue-lt border-india-blue text-india-blue"}`}
             >
-              <strong>{t("voter.status")}</strong> {status.message}
+              <strong>{t("voter.status")}</strong> {t(status.message, status.values)}
             </div>
           )}
 
@@ -398,12 +412,12 @@ const VoterLogin = () => {
           </div>
         </form>
         <div className="border-t border-hairline px-6 py-4 text-center text-sm text-muted-foreground">
-          Face not matching?{" "}
+          {t("Face not matching?")}{" "}
           <Link to="/register" className="font-medium text-india-blue underline">
-            Update your face image
+            {t("Update your face image")}
           </Link>
           <p className="mt-1 text-xs">
-            A replacement is activated after an administrator checks your ID card.
+            {t("A replacement is activated after an administrator checks your ID card.")}
           </p>
         </div>
       </div>

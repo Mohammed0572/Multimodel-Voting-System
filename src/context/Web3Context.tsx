@@ -12,6 +12,8 @@ import Web3 from "web3";
 import TruffleContract from "@truffle/contract";
 import votingArtifacts from "../contracts/Voting.json";
 import { API_BASE } from "./AuthContext";
+import { useLanguage } from "./LanguageContext";
+import type { Values } from "../i18n/types";
 
 import { isValidContractAddress, normalizeChainId } from "../utils/blockchain";
 
@@ -78,11 +80,12 @@ export async function requireContractOwner(contract: any, account: string) {
 }
 
 export const Web3Provider = ({ children }: { children: ReactNode }) => {
+  const { t } = useLanguage();
   const [web3, setWeb3] = useState<Web3 | null>(null);
   const [account, setAccount] = useState<string | null>(null);
   const [contract, setContract] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | { message: string; values: Values } | null>(null);
   const [contractAddress, setContractAddress] = useState("");
   const [electionId, setElectionId] = useState("");
   const [electionName, setElectionName] = useState("");
@@ -201,9 +204,14 @@ export const Web3Provider = ({ children }: { children: ReactNode }) => {
           (expectedChainId === 5777 || expectedChainId === 1337) &&
           (chainId === 1337 || chainId === 5777);
         if (chainId !== expectedChainId && !isGanache) {
-          throw new Error(
-            `Wrong blockchain network. Expected chain ID ${expectedChainId}, received ${chainId}.`,
-          );
+          if (!cancelled) {
+            setError({
+              message: "Wrong blockchain network. Expected chain ID {expected}, received {actual}.",
+              values: { expected: expectedChainId, actual: chainId },
+            });
+            setIsLoading(false);
+          }
+          return;
         }
 
         const accounts = await currentWeb3.eth.getAccounts();
@@ -232,9 +240,14 @@ export const Web3Provider = ({ children }: { children: ReactNode }) => {
             try {
               instance = await VotingContract.deployed();
             } catch {
-              throw new Error(
-                `Voting contract is not deployed on network ${networkId}.`,
-              );
+              if (!cancelled) {
+                setError({
+                  message: "Voting contract is not deployed on network {network}.",
+                  values: { network: networkId },
+                });
+                setIsLoading(false);
+              }
+              return;
             }
           }
         }
@@ -315,7 +328,7 @@ export const Web3Provider = ({ children }: { children: ReactNode }) => {
         account,
         contract,
         isLoading,
-        error,
+        error: error && typeof error === "object" ? t(error.message, error.values) : error,
         electionId,
         electionName,
         connectWallet,
