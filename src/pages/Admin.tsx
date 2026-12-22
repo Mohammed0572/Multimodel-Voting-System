@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useWeb3 } from "../context/Web3Context";
+import { useDemoTransactions } from "../lib/useDemoTransactions";
 import { useLanguage } from "../context/LanguageContext";
 import { API_BASE } from "../context/AuthContext";
 import {
@@ -74,6 +75,8 @@ const Admin = () => {
   const [isLoadingResults, setIsLoadingResults] = useState(true);
   const [resultsError, setResultsError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+  const wallet = useDemoTransactions(pendingAction !== null, electionState === 2);
+  const walletBusy = pendingAction !== null || wallet.blocked;
   const [isExportingAudit, setIsExportingAudit] = useState(false);
 
   const loadState = useCallback(async () => {
@@ -103,7 +106,7 @@ const Admin = () => {
     }
   }, [contract]);
 
-  const loadResults = useCallback(async () => {
+  const loadResults = useCallback(async (background = false) => {
     const requestId = ++resultsRequestRef.current;
     if (!contract) {
       if (requestId === resultsRequestRef.current) {
@@ -114,7 +117,7 @@ const Admin = () => {
       return;
     }
 
-    setIsLoadingResults(true);
+    if (!background) setIsLoadingResults(true);
     setResultsError(null);
     try {
       const countRaw = contract.countCandidates
@@ -157,8 +160,13 @@ const Admin = () => {
     values?: Status["values"],
   ) => {
     setStatus({ message, type, values });
-    setTimeout(() => setStatus({ message: "", type: "" }), 5000);
   }, []);
+
+  useEffect(() => {
+    if (!status.message || status.type === "info") return;
+    const timer = window.setTimeout(() => setStatus({ message: "", type: "" }), 9000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
 
   const loadStudents = useCallback(async (background = false) => {
     if (!background) setIsLoadingStudents(true);
@@ -217,6 +225,23 @@ const Admin = () => {
   useEffect(() => {
     void loadResults();
   }, [loadResults]);
+
+  useEffect(() => {
+    if (!contract) return;
+    const sync = () => {
+      if (document.visibilityState !== "visible" || pendingRef.current) return;
+      void loadState();
+      void loadResults(true);
+    };
+    const interval = window.setInterval(sync, 5000);
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [contract, loadState, loadResults]);
 
   useEffect(() => {
     let cancelled = false;
@@ -443,9 +468,8 @@ const Admin = () => {
         : await contract.getCountCandidates();
       previousCandidateCount = Number(count.toString());
       updateStatus("Processing transaction on blockchain...", "info");
-      await contract.addCandidate(candidateName, candidateParty, {
-        from: transactionAccount,
-      });
+      await wallet.send(transactionAccount, options =>
+        contract.addCandidate(candidateName.trim(), candidateParty.trim(), options));
       await loadResults();
       updateStatus("Candidate added successfully!", "success");
       setCandidateName("");
@@ -458,8 +482,8 @@ const Admin = () => {
             ? await contract.countCandidates()
             : await contract.getCountCandidates();
           if (Number(count.toString()) === previousCandidateCount + 1 &&
-              (await contract.getCandidate(previousCandidateCount + 1))[1] === candidateName &&
-              (await contract.getCandidate(previousCandidateCount + 1))[2] === candidateParty) {
+              (await contract.getCandidate(previousCandidateCount + 1))[1] === candidateName.trim() &&
+              (await contract.getCandidate(previousCandidateCount + 1))[2] === candidateParty.trim()) {
             await loadResults();
             setCandidateName("");
             setCandidateParty("");
@@ -531,7 +555,7 @@ const Admin = () => {
         return;
       }
       updateStatus("Processing transaction on blockchain...", "info");
-      await contract.startElection({ from: transactionAccount });
+      await wallet.send(transactionAccount, options => contract.startElection(options));
       const stateLoaded = await loadState();
       updateStatus(
         stateLoaded
@@ -588,7 +612,7 @@ const Admin = () => {
         return;
       }
       updateStatus("Processing transaction on blockchain...", "info");
-      await contract.endElection({ from: transactionAccount });
+      await wallet.send(transactionAccount, options => contract.endElection(options));
       const [stateLoaded] = await Promise.all([loadState(), loadResults()]);
       updateStatus(
         stateLoaded
@@ -660,12 +684,16 @@ const Admin = () => {
         return;
       }
 
-      const relayerAddress = await contract.relayer();
-      updateStatus("Deploying the new election contract with MetaMask...", "info");
-      const newContractAddress = await deployElection(
-        relayerAddress,
-        transactionAccount,
-      );
+      let newContractAddress = wallet.deployment;
+      if (!newContractAddress) {
+        const relayerAddress = await contract.relayer();
+        updateStatus("Deploying the new election contract with MetaMask...", "info");
+        newContractAddress = await wallet.send(transactionAccount, ({ from, nonce }) =>
+          nonce === undefined
+            ? deployElection(relayerAddress, from)
+            : deployElection(relayerAddress, from, nonce),
+        );
+      }
       const response = await fetch(`${API_BASE}/admin/election/activate`, {
         method: "POST",
         credentials: "include",
@@ -688,6 +716,7 @@ const Admin = () => {
       }
 
       const election = await response.json();
+      wallet.activated(transactionAccount);
       setElectionName(election.name);
       setSavedElectionName(election.name);
       setCandidateName("");
@@ -735,6 +764,8 @@ const Admin = () => {
       setElectionName(name);
       setSavedElectionName(name);
       updateStatus("Election name saved and shown in the voting portal.", "success");
+      await refreshElection().catch(() =>
+        updateStatus("Election name saved. Waiting for the dashboard to reconnect.", "error"));
     } catch (saveError) {
       updateStatus(
         saveError instanceof Error ? saveError.message : "Unable to save election name.",
@@ -860,7 +891,8 @@ const Admin = () => {
 
       {status.message && (
         <div
-          className={`mb-6 ${status.type === "error" ? "gov-alert-error" : status.type === "success" ? "gov-alert-success" : "gov-alert-info"} rounded-sm`}
+          role={status.type === "error" ? "alert" : "status"}
+          className={`pointer-events-none fixed top-4 left-1/2 z-50 w-[min(92vw,34rem)] -translate-x-1/2 rounded-lg border px-5 py-4 text-sm shadow-lg break-words ${status.type === "error" ? "border-red-300 bg-red-50 text-red-900" : status.type === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-blue-300 bg-blue-50 text-blue-900"}`}
         >
           <strong>{t("voter.status")}</strong>{" "}
           {t(status.message, status.values?.detail
@@ -891,7 +923,7 @@ const Admin = () => {
           <button
             type="button"
             className="gov-button"
-            onClick={() => void loadResults()}
+            onClick={() => { void loadState(); void loadResults(); }}
             disabled={isLoadingResults || !contract}
           >
             {isLoadingResults ? t("Refreshing…") : t("Refresh results")}
@@ -964,7 +996,7 @@ const Admin = () => {
           )}
         </div>
         <p className="px-4 pb-4 text-xs text-slate-500">
-          {t("Refresh this table manually during voting; it updates after the election ends. It shows totals only, not voter identities or individual ballots.")}
+          Election status and candidate totals refresh every 5 seconds.
         </p>
       </section>
 
@@ -1338,6 +1370,16 @@ const Admin = () => {
         )}
       </section>
 
+      {wallet.message && (
+        <div role="status" className="gov-alert-info mt-6 mx-auto max-w-5xl rounded-sm">
+          {wallet.message}
+          {wallet.acknowledge && (
+            <button className="gov-button ml-2" type="button" onClick={wallet.acknowledge}>
+              I checked MetaMask and no request remains
+            </button>
+          )}
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-5xl px-0 mt-8 mx-auto">
         <div className="bg-white shadow-xl shadow-black/5 p-6 sm:p-8 rounded-2xl border border-gray-100">
           <div className="flex items-center gap-3 mb-6">
@@ -1369,6 +1411,7 @@ const Admin = () => {
                 id="candidateName"
                 type="text"
                 value={candidateName}
+                required
                 onChange={(event) => setCandidateName(event.target.value)}
                 placeholder={t("e.g. John Doe")}
                 className="gov-input"
@@ -1382,6 +1425,7 @@ const Admin = () => {
                 id="candidateParty"
                 type="text"
                 value={candidateParty}
+                required
                 onChange={(event) => setCandidateParty(event.target.value)}
                 placeholder={t("e.g. Independent")}
                 className="gov-input"
@@ -1390,7 +1434,7 @@ const Admin = () => {
             <button
               type="submit"
               className="gov-button mt-2"
-              disabled={electionState !== 0 || pendingAction !== null}
+              disabled={electionState !== 0 || walletBusy}
             >
               {pendingAction === "candidate" ? t("Adding candidate…") : t("admin.add_btn")}
             </button>
@@ -1447,7 +1491,7 @@ const Admin = () => {
                   (electionState !== 0 && electionState !== 2) ||
                   isSavingElectionName ||
                   pendingAction !== null ||
-                  (electionState === 2 && !electionName.trim())
+                  (electionState === 2 && (wallet.blocked || !electionName.trim()))
                 }
               >
                 {pendingAction === "new-election"
@@ -1455,16 +1499,26 @@ const Admin = () => {
                   : isSavingElectionName
                     ? t("Saving…")
                     : electionState === 2
-                      ? t("Create new election")
+                      ? wallet.deployment ? "Activate deployed election" : t("Create new election")
                       : t("Save election name")}
               </button>
             </div>
             <p className="mt-1 text-sm text-[#565c65]">
-              {electionState === 2
+              {wallet.deployment ? (
+                <>Already deployed at <code className="break-all">{wallet.deployment}</code>.
+                  Activate this election without another MetaMask transaction.</>
+              ) : electionState === 2
                 ? t("Deploy a fresh contract and activate this election for all voters.")
                 : t("Set the name before starting. Voters will see it on the voting page.")}
             </p>
           </div>
+          {electionState === 0 && !isLoadingResults && !resultsError && (
+            <p className="mb-3 text-sm font-medium text-[#112e51]">
+              {results.length === 0
+                ? "Add at least one candidate before starting the election."
+                : `${results.length} registered: ${results.map(candidate => candidate.name).join(", ")}`}
+            </p>
+          )}
           <div className="flex flex-wrap gap-4">
             <button
               type="button"
@@ -1472,7 +1526,8 @@ const Admin = () => {
               onClick={handleStartElection}
               disabled={
                 electionState !== 0 ||
-                pendingAction !== null ||
+                results.length === 0 || Boolean(resultsError) || isSavingElectionName ||
+                walletBusy ||
                 !electionName.trim() ||
                 electionName.trim() !== savedElectionName
               }
@@ -1483,7 +1538,7 @@ const Admin = () => {
               type="button"
               className="btn-primary bg-danger hover:bg-danger-dark border-transparent text-white"
               onClick={handleEndElection}
-              disabled={electionState !== 1 || pendingAction !== null}
+              disabled={electionState !== 1 || walletBusy}
             >
               {pendingAction === "end" ? t("Ending election…") : t("End Election")}
             </button>

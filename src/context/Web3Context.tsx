@@ -42,7 +42,7 @@ interface Web3ContextType {
   electionId: string;
   electionName: string;
   connectWallet: () => Promise<string | null>;
-  deployElection: (relayerAddress: string, from: string) => Promise<string>;
+  deployElection: (relayerAddress: string, from: string, nonce?: number) => Promise<string>;
   refreshElection: () => Promise<void>;
 }
 
@@ -162,12 +162,13 @@ export const Web3Provider = ({ children }: { children: ReactNode }) => {
   }, [account, contractAddress, web3]);
 
   const deployElection = useCallback(
-    async (relayerAddress: string, from: string) => {
+    async (relayerAddress: string, from: string, nonce?: number) => {
       if (!web3) throw new Error("The blockchain network is not connected.");
       const VotingContract = TruffleContract(votingArtifacts);
       VotingContract.setProvider(web3.currentProvider);
       const deployedContract = await VotingContract.new(relayerAddress, {
         from,
+        ...(nonce === undefined ? {} : { nonce }),
       });
       const address = String(
         deployedContract.address || deployedContract.options?.address || "",

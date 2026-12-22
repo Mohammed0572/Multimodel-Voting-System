@@ -114,6 +114,28 @@ describe("Voting Component", () => {
     expect(screen.getByText("Party A")).toBeInTheDocument();
   });
 
+  it("previews candidates before start and unlocks the ballot when voting opens", async () => {
+    mockWeb3State.contract.getElectionState.mockResolvedValueOnce({ toNumber: () => 0 });
+    renderComponent();
+    expect(await screen.findByText("Alice")).toBeVisible();
+    expect(screen.getByText("Election Not Started")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Alice/ })).toBeNull();
+    fireEvent(window, new Event("focus"));
+    expect(await screen.findByRole("button", { name: /Alice/ })).toBeEnabled();
+    expect(screen.getByText("Election in Progress")).toBeVisible();
+  });
+
+  it("shows the election phase with a saved name and keeps review open across refresh", async () => {
+    renderComponent();
+    fireEvent.click(await screen.findByText("Alice"));
+    fireEvent.click(screen.getByRole("button", { name: /Review & confirm/i }));
+    expect(screen.getByText("Election in Progress")).toBeVisible();
+    mockWeb3State.contract.getCandidate.mockClear();
+    fireEvent(window, new Event("focus"));
+    await waitFor(() => expect(mockWeb3State.contract.getCandidate).toHaveBeenCalled());
+    expect(screen.getByRole("button", { name: "Confirm and seal" })).toBeEnabled();
+  });
+
   it("switches the voter dashboard to the newly active election", async () => {
     const view = renderComponent();
     await waitFor(() => {

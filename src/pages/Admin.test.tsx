@@ -2,9 +2,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { BrowserRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Admin from "./Admin";
+import voting from "../contracts/Voting.json";
 
 const mockWeb3State = vi.hoisted(() => ({
   account: null as string | null,
+  web3: null as any,
   contract: null as any,
   isLoading: false,
   error: null as string | null,
@@ -48,6 +50,8 @@ const renderAdmin = () =>
 
 describe("Admin election controls", () => {
   afterEach(() => {
+    vi.unstubAllEnvs();
+    sessionStorage.clear();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
@@ -55,6 +59,7 @@ describe("Admin election controls", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockWeb3State.account = null;
+    mockWeb3State.web3 = null;
     mockWeb3State.electionId = "0xcontract";
     mockWeb3State.currentState = 0;
     mockWeb3State.candidateCount = 0;
@@ -118,6 +123,76 @@ describe("Admin election controls", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
   });
 
+  function setupDemo(queued: boolean) {
+    vi.stubEnv("VITE_DEMO_GANACHE", "true");
+    mockWeb3State.account = "0xOwner";
+    mockWeb3State.currentState = 2;
+    const api = fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) !== "http://127.0.0.1:7545") return api(input, init);
+      const requests = JSON.parse(String(init?.body));
+      return Response.json(requests.map(({ id, method }: { id: number; method: string }) => ({
+        id, jsonrpc: "2.0",
+        result: method === "txpool_content"
+          ? { pending: {}, queued: queued ? { "0xowner": { "24": { nonce: "0x18" } } } : {} }
+          : method === "eth_chainId" ? "0x539" : "0x10",
+      })));
+    });
+  }
+
+  it("blocks another deployment after reload when Ganache has a nonce gap", async () => {
+    setupDemo(true);
+    renderAdmin();
+    const create = await screen.findByRole("button", { name: "Create new election" });
+    await waitFor(() => expect(create).toBeDisabled());
+    expect(await screen.findByText(/nonce 24.*expects 16/i)).toBeVisible();
+  });
+
+  it("recovers a mined deployment after a reload without a second signature", async () => {
+    setupDemo(false);
+    const address = "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd";
+    const relayer = "0x1111111111111111111111111111111111111111";
+    mockWeb3State.contract.relayer.mockResolvedValue(relayer);
+    mockWeb3State.web3 = { eth: {
+      getBlock: async () => ({ transactions: [{
+        hash: "0xdeployment", to: null, from: "0xowner",
+        input: voting.bytecode + relayer.slice(2).padStart(64, "0"),
+      }] }),
+      getTransactionReceipt: async () => ({ status: true, contractAddress: address }),
+    } };
+    renderAdmin();
+    const recover = await screen.findByRole("button", { name: "Activate deployed election" });
+    expect(screen.getByText(address)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Create new election" })).toBeNull();
+    fireEvent.click(recover);
+    expect(await screen.findByText("New election created and active.")).toBeVisible();
+    expect(mockWeb3State.deployElection).not.toHaveBeenCalled();
+  });
+
+  it("passes the local node's next nonce and guards a wallet prompt across refresh", async () => {
+    setupDemo(false);
+    mockWeb3State.web3 = { eth: {
+      getBlock: async () => ({ transactions: [{
+        to: "0xcontract", from: "0xowner", input: "0x59f78468",
+      }] }),
+    } };
+    mockWeb3State.deployElection.mockImplementationOnce(() => new Promise(() => {}));
+    const page = renderAdmin();
+    const create = await screen.findByRole("button", { name: "Create new election" });
+    await waitFor(() => expect(create).toBeEnabled());
+    fireEvent.click(create);
+    await waitFor(() => expect(mockWeb3State.deployElection).toHaveBeenCalledWith(
+      "0xRelayer", "0xOwner", 16,
+    ));
+    page.unmount();
+    renderAdmin();
+    expect(await screen.findByRole("button", { name: "Create new election" })).toBeDisabled();
+    expect(await screen.findByText(/check MetaMask Activity/i)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /I checked MetaMask/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Create new election" })).toBeEnabled());
+    expect(mockWeb3State.deployElection).toHaveBeenCalledOnce();
+  });
+
   it("requests MetaMask access when adding a candidate without a connected account", async () => {
     renderAdmin();
 
@@ -144,6 +219,30 @@ describe("Admin election controls", () => {
         { from: "0xOwner" },
       );
     });
+  });
+
+  it("explains the missing candidate and enables start after the list refreshes", async () => {
+    mockWeb3State.account = "0xOwner";
+    renderAdmin();
+    await screen.findByDisplayValue("Demo election");
+    const start = screen.getByRole("button", { name: "Start Election" });
+    expect(start).toBeDisabled();
+    expect(screen.getByText(/add at least one candidate/i)).toBeVisible();
+    mockWeb3State.candidateCount = 1;
+    fireEvent(window, new Event("focus"));
+    await waitFor(() => expect(start).toBeEnabled());
+    mockWeb3State.currentState = 1;
+    fireEvent(window, new Event("focus"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "End Election" })).toBeEnabled());
+  });
+
+  it("confirms a saved name next to the controls and refreshes the shared election", async () => {
+    renderAdmin();
+    fireEvent.change(await screen.findByDisplayValue("Demo election"), { target: { value: "Test Election" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save election name" }));
+    const message = await screen.findByText(/Election name saved/);
+    expect(message.closest('[role="status"]')).toBeTruthy();
+    expect(mockWeb3State.refreshElection).toHaveBeenCalled();
   });
 
   it("refreshes the ended state and results after ending an election", async () => {

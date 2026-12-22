@@ -79,7 +79,7 @@ const Voting = () => {
   const [voteError, setVoteError] = useState<string | null>(null);
   const [transactionHash, setTransactionHash] = useState<string | null>(null);
 
-  const loadVotingData = useCallback(async () => {
+  const loadVotingData = useCallback(async (signal: AbortSignal) => {
     const requestId = ++votingRequestRef.current;
     const voterId = session?.voter_id?.trim();
     if (!voterId) {
@@ -90,6 +90,7 @@ const Voting = () => {
     try {
       const eligibilityResponse = await fetch(`${API_BASE}/voter/eligibility`, {
         credentials: "include",
+        signal,
       });
       if (requestId !== votingRequestRef.current) return;
       if (!eligibilityResponse.ok) {
@@ -98,7 +99,7 @@ const Voting = () => {
         return;
       }
       const eligibilityData = (await eligibilityResponse.json()) as Eligibility;
-      if (requestId !== votingRequestRef.current) return;
+      if (signal.aborted || requestId !== votingRequestRef.current) return;
       setEligibility(eligibilityData);
       setHasVoted(eligibilityData.voted);
       setCredentialReady(eligibilityData.credential_ready);
@@ -111,17 +112,16 @@ const Voting = () => {
       if (!contract) return;
 
       const stateResult = await contract.getElectionState();
-      if (requestId !== votingRequestRef.current) return;
-      setElectionState(
-        typeof stateResult.toNumber === "function"
-          ? stateResult.toNumber()
-          : Number(stateResult),
-      );
+      if (signal.aborted || requestId !== votingRequestRef.current) return;
+      const phase = typeof stateResult.toNumber === "function"
+        ? stateResult.toNumber()
+        : Number(stateResult);
+      setElectionState(phase);
 
       const countRaw = contract.countCandidates
         ? await contract.countCandidates()
         : await contract.getCountCandidates();
-      if (requestId !== votingRequestRef.current) return;
+      if (signal.aborted || requestId !== votingRequestRef.current) return;
       const count =
         typeof countRaw.toNumber === "function"
           ? countRaw.toNumber()
@@ -129,7 +129,7 @@ const Voting = () => {
       const candidatesArray = [];
       for (let i = 1; i <= count; i++) {
         const data = await contract.getCandidate(i);
-        if (requestId !== votingRequestRef.current) return;
+        if (signal.aborted || requestId !== votingRequestRef.current) return;
         candidatesArray.push({
           id: typeof data[0].toNumber === "function" ? data[0].toNumber() : Number(data[0]),
           name: data[1],
@@ -142,9 +142,15 @@ const Voting = () => {
       setCandidates(candidatesArray);
 
       if (!eligibilityData.eligible) return;
-      setStage(eligibilityData.voted ? "sealed" : ["PENDING", "SUBMITTED"].includes(eligibilityData.vote_status || "") ? "sealing" : "choose");
+      setStage(previous => {
+        if (eligibilityData.voted) return "sealed";
+        if (["PENDING", "SUBMITTED"].includes(eligibilityData.vote_status || "")) return "sealing";
+        if (previous === "review" && phase === 1) return "review";
+        if (previous === "sealing" || previous === "sealed") return previous;
+        return "choose";
+      });
     } catch (error) {
-      if (requestId !== votingRequestRef.current) return;
+      if (signal.aborted || requestId !== votingRequestRef.current) return;
       console.error("Error loading voting data:", error);
       setIsCheckingEligibility(false);
     }
@@ -152,8 +158,9 @@ const Voting = () => {
 
   useEffect(() => {
     if (!contract) return;
-    const refresh = () => void loadVotingData();
-    const intervalId = window.setInterval(refresh, 10_000);
+    const controller = new AbortController();
+    const refresh = () => void loadVotingData(controller.signal);
+    const intervalId = window.setInterval(refresh, 5_000);
     const refreshWhenVisible = () => {
       if (document.visibilityState === "visible") refresh();
     };
@@ -161,11 +168,12 @@ const Voting = () => {
     window.addEventListener("focus", refreshWhenVisible);
     refresh();
     return () => {
+      controller.abort();
       window.clearInterval(intervalId);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
       window.removeEventListener("focus", refreshWhenVisible);
     };
-  }, [contract, loadVotingData]);
+  }, [contract, electionId, loadVotingData]);
 
   useEffect(() => {
     setCandidates([]);
@@ -384,6 +392,12 @@ const Voting = () => {
                       : t("Election Not Started"))}
               </h1>
               <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                {electionName && electionState !== null && (
+                  <span role="status" className="font-semibold text-ink">
+                    {electionState === 1 ? t("Election in Progress")
+                      : electionState === 2 ? t("Election Ended") : t("Election Not Started")}
+                  </span>
+                )}
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="size-4" /> {t("Local Constituency")}
                 </span>
@@ -528,10 +542,10 @@ const Voting = () => {
                   <div className="flex flex-wrap items-end justify-between gap-2">
                     <div>
                       <div className="text-xs uppercase tracking-[0.2em] text-saffron">
-                        {t("Cast your vote")}
+                        {electionState === 1 ? t("Cast your vote") : t("Election Status")}
                       </div>
                       <h2 className="mt-2 font-display text-2xl font-semibold">
-                        {t("Choose one candidate")}
+                        {electionState === 1 ? t("Choose one candidate") : t("List of candidates")}
                       </h2>
                     </div>
                     <div className="text-sm text-muted-foreground">
@@ -541,9 +555,19 @@ const Voting = () => {
 
                   {electionState !== 1 ? (
                     <div className="mt-6 p-8 text-center rounded-md border border-hairline bg-paper text-muted-foreground">
-                      {electionState === 0
+                      {electionState === null ? t("Connecting to Blockchain...") : electionState === 0
                         ? t("The election has not started yet.")
                         : t("The election has ended.")}
+                      {electionState === 0 && displayCandidates.length > 0 && (
+                        <ul className="mt-4 divide-y divide-hairline text-left">
+                          {displayCandidates.map(candidate => (
+                            <li key={candidate.id} className="flex justify-between gap-3 py-3">
+                              <strong className="text-ink">{candidate.name}</strong>
+                              <span>{candidate.party}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   ) : stage === "review" && chosen ? (
                     <div className="mt-6 rounded-md border border-saffron/40 bg-saffron/5 p-5">

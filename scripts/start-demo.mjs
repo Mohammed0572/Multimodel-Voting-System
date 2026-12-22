@@ -619,6 +619,7 @@ async function main() {
         ...process.env,
         // The demo deploys to local Ganache, regardless of Sepolia values in .env.
         VITE_NETWORK_ID: "1337",
+        VITE_DEMO_GANACHE: "true",
         VITE_CONTRACT_ADDRESS: localContractAddress,
         VITE_CONFIG_NATIVE_IGNORE_WARNING: "true",
       },
