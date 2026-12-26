@@ -1,5 +1,9 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { CalendarClock, Database, GraduationCap, ListOrdered, Play, RefreshCw, Search, Square, UserRoundPlus, UsersRound } from "lucide-react";
+import { NoticeIcon } from "../components/NoticeIcon";
+import { Chakra } from "../components/Chakra";
 import { Link } from "react-router-dom";
+import { CandidateMark } from "../components/CandidateMark";
 import { useWeb3 } from "../context/Web3Context";
 import { useDemoTransactions } from "../lib/useDemoTransactions";
 import { useLanguage } from "../context/LanguageContext";
@@ -873,8 +877,9 @@ const Admin = () => {
   );
 
   return (
-    <div className="gov-panel p-6 sm:p-8">
-      <div className="admin-hero mb-8">
+    <div className="admin-dashboard">
+      <div className="admin-hero mb-6">
+        <Chakra size={248} className="admin-watermark" />
         <div>
           <p className="admin-eyebrow">{t("CLASS ELECTION / ADMIN CONSOLE")}</p>
           <h1 className="text-3xl sm:text-4xl font-bold font-heading text-[#112e51]">
@@ -884,7 +889,7 @@ const Admin = () => {
             {t("CSBS voter registry, election controls, and candidate management in one place.")}
           </p>
         </div>
-        <div className="admin-status-pill">
+        <div className="admin-status-pill" data-phase={electionState}>
           <span className="admin-status-dot" /> {electionLabel}
         </div>
       </div>
@@ -892,8 +897,9 @@ const Admin = () => {
       {status.message && (
         <div
           role={status.type === "error" ? "alert" : "status"}
-          className={`pointer-events-none fixed top-4 left-1/2 z-50 w-[min(92vw,34rem)] -translate-x-1/2 rounded-lg border px-5 py-4 text-sm shadow-lg break-words ${status.type === "error" ? "border-red-300 bg-red-50 text-red-900" : status.type === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-blue-300 bg-blue-50 text-blue-900"}`}
+          className={`portal-toast pointer-events-none fixed top-4 left-1/2 z-50 w-[min(92vw,34rem)] -translate-x-1/2 rounded-lg border px-5 py-4 text-sm shadow-lg break-words ${status.type === "error" ? "border-red-300 bg-red-50 text-red-900" : status.type === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-blue-300 bg-blue-50 text-blue-900"}`}
         >
+          <NoticeIcon type={status.type} />
           <strong>{t("voter.status")}</strong>{" "}
           {t(status.message, status.values?.detail
             ? { ...status.values, detail: t(status.values.detail) }
@@ -926,6 +932,7 @@ const Admin = () => {
             onClick={() => { void loadState(); void loadResults(); }}
             disabled={isLoadingResults || !contract}
           >
+            <RefreshCw size={15} aria-hidden="true" />
             {isLoadingResults ? t("Refreshing…") : t("Refresh results")}
           </button>
         </div>
@@ -981,7 +988,7 @@ const Admin = () => {
               {results.map((candidate) => (
                 <tr key={candidate.id}>
                   <td className="font-semibold text-[#112e51]">
-                    {candidate.name}
+                    <CandidateMark name={candidate.name} id={candidate.id} />{candidate.name}
                   </td>
                   <td>{candidate.party || t("Independent")}</td>
                   <td className="font-mono font-bold">{candidate.votes}</td>
@@ -1009,7 +1016,7 @@ const Admin = () => {
         }`}
         aria-label={t("Cryptographic Audit and Election Reports")}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-hairline p-5">
+        <div className="flex flex-col items-start gap-4 border-b border-hairline p-6">
           <div className="flex items-center gap-3">
             <div className="flex size-10 items-center justify-center rounded-xl bg-ashoka/10 text-ashoka">
               <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -1119,22 +1126,22 @@ const Admin = () => {
         aria-label={t("CSBS election overview")}
       >
         <div className="admin-stat-card admin-stat-primary">
-          <span className="admin-stat-label">{t("Eligible voters")}</span>
+          <span className="admin-stat-label"><UsersRound size={16} aria-hidden="true" />{t("Eligible voters")}</span>
           <strong>{students.length}</strong>
           <span>{t("CSBS students in SQLite")}</span>
         </div>
         <div className="admin-stat-card">
-          <span className="admin-stat-label">{t("USN branch")}</span>
+          <span className="admin-stat-label"><Database size={16} aria-hidden="true" />{t("USN branch")}</span>
           <strong>CB</strong>
           <span>{t("Computer Science & Business Systems")}</span>
         </div>
         <div className="admin-stat-card">
-          <span className="admin-stat-label">{t("Batches")}</span>
+          <span className="admin-stat-label"><GraduationCap size={16} aria-hidden="true" />{t("Batches")}</span>
           <strong>2023 + 2024</strong>
           <span>{t("1KG23 and 1KG24 intake")}</span>
         </div>
         <div className="admin-stat-card">
-          <span className="admin-stat-label">{t("Registry range")}</span>
+          <span className="admin-stat-label"><ListOrdered size={16} aria-hidden="true" />{t("Registry range")}</span>
           <strong>001–059 + 400</strong>
           <span>{t("Complete class register")}</span>
         </div>
@@ -1187,7 +1194,7 @@ const Admin = () => {
             <p>{t("Loaded from the protected SQLite voter registry")}</p>
           </div>
           <label className="admin-search">
-            <span aria-hidden="true">⌕</span>
+            <Search size={16} aria-hidden="true" />
             <input
               value={studentSearch}
               onChange={(event) => setStudentSearch(event.target.value)}
@@ -1380,16 +1387,16 @@ const Admin = () => {
           )}
         </div>
       )}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-5xl px-0 mt-8 mx-auto">
-        <div className="bg-white shadow-xl shadow-black/5 p-6 sm:p-8 rounded-2xl border border-gray-100">
+      <div className="admin-controls grid grid-cols-1 md:grid-cols-2 gap-6 w-full mt-6">
+        <div className="admin-control-card p-6 sm:p-7">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-[#005ea2] text-white rounded-full">＋</div>
+            <UserRoundPlus className="control-icon" aria-hidden="true" />
             <h2 className="text-xl font-bold font-heading text-[#112e51]">
               {t("admin.reg_candidate")}
             </h2>
           </div>
           <form onSubmit={handleAddCandidate} className="space-y-4">
-            <p className="text-xs text-slate-500 break-all">
+            <p className="wallet-addresses text-xs text-slate-500 break-all">
               {t("Connected wallet:")} {account || t("Not connected")}
               <br />
               {t("Contract owner:")} {contractOwner || t("Loading...")}
@@ -1440,16 +1447,16 @@ const Admin = () => {
             </button>
           </form>
         </div>
-        <div className="bg-white shadow-xl shadow-black/5 p-6 sm:p-8 rounded-2xl border border-gray-100">
+        <div className="admin-control-card p-6 sm:p-7">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-[#005ea2] text-white rounded-full">◷</div>
+            <CalendarClock className="control-icon" aria-hidden="true" />
             <h2 className="text-xl font-bold font-heading text-[#112e51]">
               {t("admin.schedule")}
             </h2>
           </div>
           <p className="font-bold mb-4">
             {t("Current state:")}{" "}
-            <span className="text-[#046a38]">{electionLabel}</span>
+            <span className="admin-status-pill" data-phase={electionState}><span className="admin-status-dot" />{electionLabel}</span>
           </p>
           {electionStateError && (
             <p className="gov-alert-error mb-4 rounded-sm" role="alert">
@@ -1532,6 +1539,7 @@ const Admin = () => {
                 electionName.trim() !== savedElectionName
               }
             >
+              <Play size={15} aria-hidden="true" />
               {pendingAction === "start" ? t("Starting election…") : t("Start Election")}
             </button>
             <button
@@ -1540,6 +1548,7 @@ const Admin = () => {
               onClick={handleEndElection}
               disabled={electionState !== 1 || walletBusy}
             >
+              <Square size={14} aria-hidden="true" />
               {pendingAction === "end" ? t("Ending election…") : t("End Election")}
             </button>
           </div>

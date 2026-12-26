@@ -1,0 +1,192 @@
+/* Shared desktop surfaces */
+:root {
+  --panel-shadow: 0 2px 4px #0b1f3a04, 0 10px 28px #0b1f3a0a;
+  --panel-border: #dce4ee;
+}
+.portal-layout, .access-page {
+  min-height: calc(100vh - 110px);
+  background: #f6f8fb;
+}
+.portal-nav { box-shadow: 0 3px 12px #0b1f3a08; }
+.portal-nav > div { flex-wrap: nowrap; }
+.portal-nav nav {
+  justify-content: flex-end;
+  margin-left: auto;
+  column-gap: clamp(.65rem, 1.25vw, 1.15rem);
+}
+.portal-nav nav a { white-space: nowrap; }
+.portal-nav .uppercase { letter-spacing: .12em; }
+.portal-nav .bg-ink { flex-shrink: 0; border-radius: .5rem; }
+.portal-utility [role="group"] {
+  padding-right: .8rem;
+  margin-right: .35rem;
+  border-right: 1px solid #cfd6df;
+}
+.gov-footer { background: var(--ink); color: #e3ebf6; }
+.gov-footer a:hover, .portal-home footer a:hover { color: #ffaf80; }
+.gov-panel {
+  margin-inline: auto;
+  background: white;
+  border: 1px solid var(--panel-border);
+}
+.gov-panel, .admin-control-card, .gov-card, .results-page .rounded-2xl.bg-paper,
+.ballot-page main > section {
+  border-radius: 1rem;
+  box-shadow: var(--panel-shadow);
+}
+.portal-home section[id] { scroll-margin-top: 5rem; }
+.portal-hero {
+  background: radial-gradient(ellipse at 88% 0%, #fff1e6, transparent 38%),
+              radial-gradient(ellipse at 78% 105%, #e9f8f1, transparent 36%), white;
+}
+.hero-actions a {
+  justify-content: center;
+  padding-inline: clamp(.75rem, 1.25vw, 1.25rem);
+  border-radius: .55rem;
+}
+.civic-seal {
+  position: relative;
+  width: min(100%, 27rem);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  color: var(--ashoka);
+  pointer-events: none;
+}
+.seal-rings, .seal-wheel { position: absolute; inset: 0; width: 100%; height: 100%; }
+.seal-wheel {
+  inset: 17%;
+  width: 66%;
+  height: 66%;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 5px 20px #183d7312;
+}
+
+/* Sign-in and ID registration */
+.access-page {
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: linear-gradient(120deg, #fdf8f1, #f6f8fb 52%, #edf6f2);
+}
+.admin-access { min-height: 0; flex: 1; padding: 0; background: transparent; }
+.access-card {
+  display: grid;
+  grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+  width: min(100%, 53rem);
+  overflow: hidden;
+  background: white;
+  border: 1px solid var(--panel-border);
+  border-radius: 1.125rem;
+  box-shadow: 0 16px 45px #0b1f3a10, 0 2px 5px #0b1f3a06;
+}
+.register-access { width: min(100%, 61rem); }
+.access-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: radial-gradient(ellipse at top, #1a4273, var(--ink) 85%);
+  padding: 2rem 1.6rem;
+}
+.access-intro .civic-seal { width: 10rem; color: #dceaff; margin-bottom: 1.25rem; }
+.access-intro .seal-wheel { background: #12335b; }
+.access-intro h2 { color: white; font-size: 1.75rem; line-height: 1.2; }
+.access-intro p { margin-top: .65rem; color: #d0dfef; line-height: 1.55; }
+.access-intro button { margin-top: 1.5rem; border-radius: .5rem; }
+.access-intro button[aria-pressed="true"] { background: #ddf9ea; color: #07532f; }
+.access-body { min-width: 0; align-self: center; padding: 1.6rem 2rem; }
+.access-body input:not([type=checkbox]), .access-body button.w-full, .access-body .aspect-video {
+  border-radius: .55rem;
+}
+.access-body input:not([type=checkbox]):focus { border-color: var(--saffron); box-shadow: 0 0 0 3px #ff671f22; }
+.access-body input[type=checkbox] { accent-color: var(--india-green); }
+.access-body button.w-full { min-height: 2.65rem; }
+.access-foot { grid-column: 1 / -1; background: #fbfcfe; padding-block: .8rem; }
+.access-foot a, .register-access .underline { text-underline-offset: 3px; }
+.register-steps { padding-bottom: 1rem; border-bottom: 1px solid var(--hairline); }
+.register-access .border-dashed.cursor-pointer { border-radius: .8rem; }
+.camera-idle {
+  color: #435b78;
+  background: radial-gradient(ellipse, #f9fbff, #e8eff7);
+}
+.camera-idle svg { color: #315682; }
+.voter-access .access-body button.bg-paper {
+  background: var(--india-green);
+  border-color: var(--india-green);
+  color: white;
+}
+
+/* Dashboard, ballot and results */
+.gov-card, .admin-control-card { background-color: white; }
+.admin-control-card { border: 1px solid var(--panel-border); min-width: 0; }
+.control-icon {
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: .65rem;
+  border-radius: .75rem;
+  color: #1b4d8b;
+  background: #eaf2fc;
+  flex: none;
+}
+.wallet-addresses {
+  padding: .75rem 1rem;
+  background: #f5f8fc;
+  color: #445973;
+  border-radius: .6rem;
+  font-family: var(--font-mono);
+  line-height: 1.8;
+}
+.btn-primary.bg-danger:enabled:hover { background: #901c28; }
+.results-page tbody tr:nth-child(even) { background-color: #f7f9fc; }
+.results-page tbody tr:hover { background-color: #eff5fc; }
+.results-page td { font-variant-numeric: tabular-nums; }
+.candidate-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.1rem;
+  height: 2.1rem;
+  margin-right: .65rem;
+  border-radius: .65rem;
+  vertical-align: middle;
+  color: #174784;
+  background: #e6f0fe;
+  font: 700 .8rem/1 var(--font-sans);
+}
+.candidate-mark[data-tone="1"] { color: #91400a; background: #ffebd9; }
+.candidate-mark[data-tone="2"] { color: #046539; background: #dcf5e7; }
+.candidate-mark[data-tone="3"] { color: #423786; background: #efebff; }
+.candidate-option { border-radius: .85rem; }
+.candidate-option .candidate-mark { margin: 0; width: 3.25rem; height: 3.25rem; font-size: 1.15rem; }
+.candidate-option[aria-pressed=true] { box-shadow: 0 0 0 2px #046a3826; }
+
+/* Feedback and interaction */
+.gov-alert-error, .gov-alert-info, .access-body :is([role=status], [role=alert]) {
+  border-radius: .6rem;
+  padding: .8rem 1rem;
+  font-size: .875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.gov-alert-error { color: #942231; background: #fff2f3; border-left: 4px solid #b42330; }
+.gov-alert-info { color: #183d73; background: #edf5ff; border-left: 4px solid #28569b; }
+.portal-toast { border-radius: .8rem; box-shadow: 0 8px 32px #0b1f3a24; }
+button:enabled { cursor: pointer; }
+:where(button, a):focus-visible { outline: 3px solid var(--saffron); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .portal-toast { animation: notice-in .18s ease-out; }
+  .btn-primary, .gov-button, .hero-actions a, .access-body button.w-full, .portal-nav .bg-ink {
+    transition: translate .16s ease, box-shadow .16s ease, background-color .16s ease;
+  }
+  :is(.btn-primary, .gov-button, .access-body button.w-full, .portal-nav .bg-ink):not(:disabled):hover,
+  .hero-actions a:hover {
+    translate: 0 -1px;
+    box-shadow: 0 5px 12px #0b1f3a1c;
+  }
+}
+@keyframes notice-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ashoka-spin, .portal-nav .animate-pulse { animation: none; }
+}

@@ -1,7 +1,10 @@
 import { useRef, useState } from "react";
 import { API_BASE } from "../context/AuthContext";
+import { CivicSeal } from "../components/Chakra";
+import { NoticeIcon } from "../components/NoticeIcon";
 import { useLanguage } from "../context/LanguageContext";
 import type { Values } from "../i18n/types";
+import { ArrowRight, Camera, ChevronRight } from "lucide-react";
 import { createWorker } from "tesseract.js";
 
 import { useCamera } from "../lib/useCamera";
@@ -343,9 +346,10 @@ const Registration = () => {
   };
 
   return (
-    <div className="grow flex flex-col items-center justify-center w-full my-8">
-      <div className="w-full max-w-lg overflow-hidden rounded-md border border-hairline bg-paper shadow-sm">
-        <div className="border-b border-hairline bg-paper-warm p-6 text-center">
+    <div className="access-page">
+      <div className="access-card register-access">
+        <div className="access-intro">
+          <CivicSeal />
           <h2 className="font-display text-2xl font-semibold text-ink">
             {t("Voter Registration / Face Update")}
           </h2>
@@ -354,20 +358,20 @@ const Registration = () => {
           </p>
         </div>
 
-        <div className="p-6 sm:p-8 space-y-5">
+        <div className="access-body space-y-5">
           {/* Step indicators */}
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground mb-2">
+          <div className="register-steps flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
             {["Upload ID", "Verify Details", "Face Capture"].map((label, i) => (
               <div key={label} className="flex items-center gap-2">
                 <span
-                  className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${step > i + 1 ? "bg-india-green text-white" : step === i + 1 ? "bg-saffron text-white" : "bg-paper-warm border border-hairline text-muted-foreground"}`}
+                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${step > i + 1 ? "bg-india-green text-white" : step === i + 1 ? "bg-saffron text-white" : "bg-paper-warm border border-hairline text-muted-foreground"}`}
                 >
                   {i + 1}
                 </span>
                 <span className={step === i + 1 ? "text-ink" : ""}>
                   {t(label)}
                 </span>
-                {i < 2 && <span className="text-hairline">›</span>}
+                {i < 2 && <ChevronRight size={14} className="text-slate-400" aria-hidden="true" />}
               </div>
             ))}
           </div>
@@ -381,7 +385,7 @@ const Registration = () => {
                 {t("The system will automatically read your USN, name, branch, DOB, and validity.")}
               </p>
               <label
-                className={`flex flex-col items-center justify-center w-full h-36 border-2 border-dashed rounded-md cursor-pointer transition ${isProcessing ? "border-saffron bg-saffron/5" : "border-hairline hover:border-india-blue bg-paper-warm hover:bg-india-blue-lt/30"}`}
+                className={`flex flex-col items-center justify-center w-full h-44 border-2 border-dashed rounded-md cursor-pointer transition ${isProcessing ? "border-saffron bg-saffron/5" : "border-hairline hover:border-india-blue bg-paper-warm hover:bg-india-blue-lt/30"}`}
               >
                 {isProcessing ? (
                   <>
@@ -509,7 +513,7 @@ const Registration = () => {
                   onClick={startWebcam}
                   className="w-full mt-2 bg-saffron text-paper py-2.5 rounded-md font-semibold text-sm"
                 >
-                  {t("Proceed to Face Capture")} →
+                  {t("Proceed to Face Capture")} <ArrowRight size={16} className="inline ml-1" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -542,7 +546,7 @@ const Registration = () => {
             >
               {isProcessing
                 ? t("Registering...")
-                : `📸 ${t("Capture & Submit Face Image")}`}
+                : <><Camera size={17} aria-hidden="true" className="inline mr-2" />{t("Capture & Submit Face Image")}</>}
             </button>
           </div>
 
@@ -551,7 +555,7 @@ const Registration = () => {
               role={status.type === "error" ? "alert" : "status"}
               className={`p-3 border-l-4 rounded-sm text-sm ${status.type === "error" ? "bg-[#FFF5F5] border-danger text-danger" : status.type === "success" ? "bg-india-green-light border-india-green text-india-green" : "bg-india-blue-lt border-india-blue text-india-blue"}`}
             >
-              {t(status.message, status.values)}
+              <NoticeIcon type={status.type} />{t(status.message, status.values)}
             </div>
           )}
         </div>

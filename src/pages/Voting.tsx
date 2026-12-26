@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { CandidateMark } from "../components/CandidateMark";
 import { useWeb3 } from "../context/Web3Context";
 import { Link } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext";
@@ -22,8 +23,6 @@ interface Candidate {
   name: string;
   party: string;
   voteCount: number;
-  symbol: string;
-  color: string;
 }
 
 interface Eligibility {
@@ -39,8 +38,6 @@ interface Eligibility {
   tx_hash?: string | null;
 }
 
-const COLORS = ["#ff671f", "#1e40af", "#046a38", "#0b1f3a", "#64748b"];
-const SYMBOLS = ["🪷", "✋", "🌾", "🚲", "⊘"];
 
 const Voting = () => {
   const { t } = useLanguage();
@@ -135,8 +132,6 @@ const Voting = () => {
           name: data[1],
           party: data[2],
           voteCount: typeof data[3].toNumber === "function" ? data[3].toNumber() : Number(data[3]),
-          color: COLORS[(i - 1) % COLORS.length],
-          symbol: SYMBOLS[(i - 1) % SYMBOLS.length],
         });
       }
       setCandidates(candidatesArray);
@@ -336,7 +331,7 @@ const Voting = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-paper-warm text-ink">
+    <div className="ballot-page min-h-screen bg-paper-warm text-ink">
       <div className="tricolor-bar h-0.75 w-full" />
 
       {/* Header */}
@@ -393,7 +388,8 @@ const Voting = () => {
               </h1>
               <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                 {electionName && electionState !== null && (
-                  <span role="status" className="font-semibold text-ink">
+                  <span role="status" className="admin-status-pill" data-phase={electionState}>
+                    <span className="admin-status-dot" />
                     {electionState === 1 ? t("Election in Progress")
                       : electionState === 2 ? t("Election Ended") : t("Election Not Started")}
                   </span>
@@ -562,7 +558,7 @@ const Voting = () => {
                         <ul className="mt-4 divide-y divide-hairline text-left">
                           {displayCandidates.map(candidate => (
                             <li key={candidate.id} className="flex justify-between gap-3 py-3">
-                              <strong className="text-ink">{candidate.name}</strong>
+                              <strong className="text-ink"><CandidateMark name={candidate.name} id={candidate.id} />{candidate.name}</strong>
                               <span>{candidate.party}</span>
                             </li>
                           ))}
@@ -596,21 +592,13 @@ const Voting = () => {
                               type="button"
                               aria-pressed={active}
                               onClick={() => setSelectedCandidateId(c.id)}
-                              className={`flex w-full items-center gap-5 rounded-md border p-5 text-left transition ${
+                              className={`candidate-option flex w-full items-center gap-5 rounded-md border p-5 text-left transition ${
                                 active
                                   ? "border-saffron bg-saffron/5 shadow-[0_8px_24px_-16px_rgba(255,103,31,0.5)]"
                                   : "border-hairline bg-paper hover:border-ink/30"
                               }`}
                             >
-                              <span
-                                className="flex size-14 items-center justify-center rounded-md text-2xl"
-                                style={{
-                                  backgroundColor: `${c.color}15`,
-                                  color: c.color,
-                                }}
-                              >
-                                {c.symbol}
-                              </span>
+                              <CandidateMark name={c.name} id={c.id} />
                               <div className="flex-1">
                                 <div className="font-display text-lg font-semibold">
                                   {c.name}

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { CivicSeal } from "../components/Chakra";
+import { NoticeIcon } from "../components/NoticeIcon";
 import { useLanguage } from "../context/LanguageContext";
 import { useAuth, API_BASE } from "../context/AuthContext";
 import { Eye, EyeOff } from "lucide-react";
@@ -82,10 +84,11 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="grow flex flex-col items-center justify-center w-full px-4 -mt-16 sm:-mt-24">
-      <div className="w-full max-w-md overflow-hidden bg-white shadow-2xl shadow-black/5 rounded-2xl border border-gray-100">
-        <div className="bg-gray-50 border-b border-gray-100 p-6 sm:p-8 text-center">
-          <h2 className="text-2xl font-bold" style={{ color: "var(--ink)" }}>
+    <div className="access-page admin-access">
+      <div className="access-card">
+        <div className="access-intro">
+          <CivicSeal />
+          <h2 className="text-2xl font-bold">
             {t("adminlogin.title")}
           </h2>
           <p className="text-sm mt-2 text-gray-500">
@@ -93,7 +96,7 @@ const AdminLogin = () => {
           </p>
         </div>
 
-        <div className="p-6 sm:p-8 space-y-5 fade-in">
+        <div className="access-body space-y-5 fade-in">
           <div className="flex flex-col gap-1">
             <label htmlFor="adminId" className="font-medium text-sm">
               {t("adminlogin.id_label")}
@@ -144,6 +147,7 @@ const AdminLogin = () => {
               aria-live={status.type === "error" ? "assertive" : "polite"}
               className={`p-4 border-l-4 rounded-sm ${status.type === "error" ? "bg-[#FFF5F5] border-danger text-danger" : status.type === "success" ? "bg-india-green-light border-india-green text-india-green" : "bg-india-blue-lt border-india-blue text-india-blue"}`}
             >
+              <NoticeIcon type={status.type} />
               <strong>{t("voter.status")}</strong>{" "}
               {t(status.message, {
                 url: API_BASE,

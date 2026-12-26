@@ -1,7 +1,7 @@
 import { languages, type Language } from "../i18n/types";
 import { Link, useLocation } from "react-router-dom";
 import { Chakra } from "./Chakra";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Landmark, LogOut, Phone } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useAuth } from "../context/AuthContext";
 
@@ -15,9 +15,9 @@ export default function Navbar() {
       <div className="tricolor-bar h-0.75 w-full" />
 
       {/* Top utility bar */}
-      <div className="border-b border-hairline bg-paper-warm">
+      <div className="portal-utility border-b border-hairline bg-paper-warm">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs text-muted-foreground sm:px-6">
-          <div>{t("Government of India")} · {t("Election Commission")}</div>
+          <div className="flex items-center gap-2"><Landmark size={15} aria-hidden="true" />{t("Government of India")} · {t("Election Commission")}</div>
           <div className="flex flex-wrap items-center gap-2">
             {setLang && (
               <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Languages")}>
@@ -35,16 +35,16 @@ export default function Navbar() {
                 ))}
               </div>
             )}
-            <span>{t("Helpline 1950")}</span>
+            <span className="inline-flex items-center gap-1.5"><Phone size={13} aria-hidden="true" />{t("Helpline 1950")}</span>
           </div>
         </div>
       </div>
 
       {/* Nav */}
-      <header className="sticky top-0 z-40 border-b border-hairline bg-paper/90 backdrop-blur">
+      <header className="portal-nav sticky top-0 z-40 border-b border-hairline bg-paper/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center gap-3">
-            <Chakra size={32} className="text-ashoka" />
+            <Chakra size={40} className="text-ashoka shrink-0" />
             <div className="leading-tight">
               <div className="font-display text-lg font-semibold">
                 {t('layout.title')}
@@ -83,7 +83,7 @@ export default function Navbar() {
               onClick={() => logout()}
               className="inline-flex items-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-saffron cursor-pointer"
             >
-              {t('layout.logout')} <ArrowRight className="size-4" />
+              {t('layout.logout')} <LogOut className="size-4" aria-hidden="true" />
             </button>
           ) : !['/login', '/admin-login'].includes(location.pathname) ? (
             <Link

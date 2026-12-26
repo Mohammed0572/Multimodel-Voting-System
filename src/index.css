@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./portal.css";
 @source "../src";
 
 @custom-variant dark (&:is(.dark *));
@@ -32,6 +33,10 @@
   --color-ring: var(--ring);
   --color-saffron: var(--saffron);
   --color-india-green: var(--india-green);
+  --color-india-green-light: #edf9f1;
+  --color-india-blue: #183d73;
+  --color-india-blue-lt: #eff5fc;
+  --color-danger: #b42330;
   --color-ink: var(--ink);
   --color-paper: var(--paper);
   --color-paper-warm: var(--paper-warm);
@@ -63,7 +68,7 @@
   --secondary: var(--india-green);
   --secondary-foreground: #ffffff;
   --muted: var(--paper-warm);
-  --muted-foreground: #64748b;
+  --muted-foreground: #56667b;
   --accent: var(--ashoka);
   --accent-foreground: #ffffff;
   --destructive: #b91c1c;
@@ -140,14 +145,27 @@
 }
 
 .admin-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.5rem;
-  border: 1px solid #dce5ef;
+  padding: 1.8rem 2rem;
+  color: white;
   border-radius: 1rem;
-  background: linear-gradient(135deg, #f3f8fc, #fffaf4);
+  background: linear-gradient(112deg, #0b1f3a, #173d6a);
+}
+.admin-hero h1 { color: white; }
+.admin-hero .admin-eyebrow { color: #ffac75; }
+.admin-hero p:last-child { color: #cfdeee; font-size: .925rem; }
+.admin-watermark {
+  position: absolute;
+  z-index: -1;
+  right: 12%;
+  opacity: .095;
+  pointer-events: none;
 }
 .admin-eyebrow {
   margin: 0 0 0.45rem;
@@ -173,9 +191,12 @@
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 999px;
-  background: #20a05a;
+  background: currentColor;
 }
+.admin-status-pill[data-phase="0"] { color: #874408; background: #fff6e8; border-color: #f6d5a4; }
+.admin-status-pill[data-phase="2"] { color: #43546a; background: #f2f5f9; border-color: #ccd6e4; }
 .admin-overview-grid {
+  margin-top: 1.5rem;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.9rem;
@@ -198,6 +219,9 @@
   font-size: 0.75rem;
 }
 .admin-stat-label {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
   color: #64748b;
   font-size: 0.72rem;
   font-weight: 700;
@@ -207,6 +231,8 @@
 .admin-stat-primary {
   border-top: 3px solid #ff671f;
 }
+.admin-stat-label svg { color: var(--ashoka); }
+.admin-stat-card strong { margin: .55rem 0 .25rem; }
 .admin-roster-card {
   overflow: hidden;
   border: 1px solid #dce5ef;
@@ -352,14 +378,17 @@
   text-transform: uppercase;
 }
 .admin-table td {
-  padding: 0.7rem 1.5rem;
+  padding: 0.8rem 1rem;
   border-top: 1px solid #f0f3f6;
   white-space: nowrap;
 }
-.admin-table tbody tr:hover {
+.admin-table th { padding-inline: 1rem; }
+:is(.admin-table, .results-page table) tbody tr:nth-child(even) { background: #f8fafc; }
+:is(.admin-table, .results-page table) tbody tr:hover {
   background: #fffaf4;
 }
 .admin-code-chip,
+.admin-unverified,
 .admin-eligible {
   display: inline-block;
   border-radius: 999px;
@@ -370,6 +399,8 @@
 .admin-code-chip { color: #1e40af; background: #eff6ff; }
 .admin-eligible { color: #046a38; background: #ecfdf3; }
 .admin-unverified { border: 1px solid #f2c078; color: #9a5a00; background: #fff8eb; cursor: pointer; }
+.admin-table td:last-child .admin-unverified { color: #a82d3c; background: #fff4f4; border-color: #f5c8cb; }
+.admin-search:focus-within { outline: 2px solid var(--saffron); outline-offset: 2px; }
 @media (max-width: 800px) {
   .admin-overview-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

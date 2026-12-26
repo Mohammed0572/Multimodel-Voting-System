@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   RefreshCw,
   Award,
+  Trophy,
   Vote,
   Users,
   CheckCircle2,
@@ -15,6 +16,7 @@ import {
   Radio,
 } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
+import { CandidateMark } from "../components/CandidateMark";
 import { Chakra } from "../components/Chakra";
 import { API_BASE } from "../services/apiBase";
 
@@ -135,7 +137,7 @@ export default function Analytics() {
   };
 
   return (
-    <div className="min-h-screen bg-paper-warm text-ink pb-20">
+    <div className="results-page min-h-screen bg-paper-warm text-ink pb-20">
       {/* Top Banner */}
       <div className="border-b border-hairline bg-paper">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -419,13 +421,14 @@ export default function Analytics() {
                     <div key={candidate.id} className="group">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-sm mb-1.5">
                         <div className="flex flex-wrap items-center gap-2">
+                          <CandidateMark name={candidate.name} id={candidate.id} />
                           <span className="font-bold text-ink">{candidate.name}</span>
                           <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700 font-medium">
                             {candidate.party}
                           </span>
                           {isWinner && (
                             <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">
-                              🏆 {t("Winner")}
+                              <Trophy size={14} aria-hidden="true" /> {t("Winner")}
                             </span>
                           )}
                           {!isWinner && isLeader && data.state === "Active" && (
@@ -475,7 +478,7 @@ export default function Analytics() {
                         <td className="py-3 px-4 font-mono text-xs text-muted-foreground">
                           {cand.id}
                         </td>
-                        <td className="py-3 px-4 font-bold text-ink">{cand.name}</td>
+                        <td className="py-3 px-4 font-bold text-ink"><CandidateMark name={cand.name} id={cand.id} />{cand.name}</td>
                         <td className="py-3 px-4">
                           <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
                             {cand.party}
@@ -490,7 +493,7 @@ export default function Analytics() {
                         <td className="py-3 px-4 text-center">
                           {data.winner?.id === cand.id ? (
                             <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700">
-                              🏆 {t("Winner")}
+                              <Trophy size={14} aria-hidden="true" /> {t("Winner")}
                             </span>
                           ) : data.leading_candidate?.id === cand.id && cand.votes > 0 ? (
                             <span className="text-xs font-semibold text-emerald-700">

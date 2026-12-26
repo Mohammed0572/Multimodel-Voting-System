@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { Camera, ScanFace, Video, Volume2, VolumeX } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
+import { CivicSeal } from "../components/Chakra";
+import { NoticeIcon } from "../components/NoticeIcon";
 import { useLanguage } from "../context/LanguageContext";
 import type { Values } from "../i18n/types";
 import { useAuth, API_BASE } from "../context/AuthContext";
@@ -269,9 +272,10 @@ const VoterLogin = () => {
   };
 
   return (
-    <div className="grow flex flex-col items-center justify-center w-full">
-      <div className="w-full max-w-md overflow-hidden rounded-md border border-hairline bg-paper shadow-sm">
-        <div className="border-b border-hairline bg-paper-warm p-6 text-center">
+    <div className="access-page">
+      <div className="access-card voter-access">
+        <div className="access-intro">
+          <CivicSeal />
           <h2 className="font-display text-2xl font-semibold text-ink">
             {t("voter.title")}
           </h2>
@@ -285,7 +289,7 @@ const VoterLogin = () => {
             aria-pressed={voiceEnabled}
             className="mt-4 inline-flex items-center justify-center gap-2 rounded-md border border-hairline bg-paper px-3 py-2 text-sm font-medium text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <span aria-hidden="true">{voiceEnabled ? "🔊" : "🔈"}</span>
+            {voiceEnabled ? <Volume2 aria-hidden="true" size={17} /> : <VolumeX aria-hidden="true" size={17} />}
             {isVoiceAssistantSupported()
               ? voiceEnabled ? t("Voice guidance on") : t("Voice guidance off")
               : t("Voice guidance unavailable in this browser")}
@@ -295,7 +299,7 @@ const VoterLogin = () => {
           </p>
         </div>
 
-        <form onSubmit={verifyVoter} className="p-6 sm:p-8 space-y-5">
+        <form onSubmit={verifyVoter} className="access-body space-y-4">
           <div>
             <label className="text-sm font-medium text-ink" htmlFor="voterId">
               {t("voter.id_label")}
@@ -340,21 +344,8 @@ const VoterLogin = () => {
               />
               <canvas ref={canvasRef} className="hidden" />
               {!isCameraActive && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-paper-warm text-muted-foreground">
-                  <svg
-                    className="w-12 h-12 mb-2"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5v12z"
-                    />
-                  </svg>
+                <div className="camera-idle absolute inset-0 z-10 flex flex-col items-center justify-center">
+                  <Video aria-hidden="true" size={34} strokeWidth={1.5} className="mb-2" />
                   <span className="text-base font-bold">
                     {t("voter.cam_inactive")}
                   </span>
@@ -387,6 +378,7 @@ const VoterLogin = () => {
               aria-live={status.type === "error" ? "assertive" : "polite"}
               className={`p-4 border-l-4 rounded-sm ${status.type === "error" ? "bg-[#FFF5F5] border-danger text-danger" : status.type === "success" ? "bg-india-green-light border-india-green text-india-green" : "bg-india-blue-lt border-india-blue text-india-blue"}`}
             >
+              <NoticeIcon type={status.type} />
               <strong>{t("voter.status")}</strong> {t(status.message, status.values)}
             </div>
           )}
@@ -398,7 +390,7 @@ const VoterLogin = () => {
                 onClick={startWebcam}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-hairline bg-paper px-4 py-2 text-sm font-semibold text-ink hover:border-ink"
               >
-                {t("voter.enable_cam")}
+                <Camera size={17} aria-hidden="true" /> {t("voter.enable_cam")}
               </button>
             ) : (
               <button
@@ -406,12 +398,12 @@ const VoterLogin = () => {
                 disabled={isProcessing}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-saffron px-4 py-2 text-sm font-semibold text-paper shadow-sm hover:bg-saffron/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isProcessing ? t("voter.processing") : t("voter.verify_btn")}
+                <ScanFace size={17} aria-hidden="true" /> {isProcessing ? t("voter.processing") : t("voter.verify_btn")}
               </button>
             )}
           </div>
         </form>
-        <div className="border-t border-hairline px-6 py-4 text-center text-sm text-muted-foreground">
+        <div className="access-foot border-t border-hairline px-6 py-4 text-center text-sm text-muted-foreground">
           {t("Face not matching?")}{" "}
           <Link to="/register" className="font-medium text-india-blue underline">
             {t("Update your face image")}

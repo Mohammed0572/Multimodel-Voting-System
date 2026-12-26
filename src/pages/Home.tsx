@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Chakra } from "../components/Chakra";
+import { Chakra, CivicSeal } from "../components/Chakra";
 import { useLanguage } from "../context/LanguageContext";
 import {
   ShieldCheck,
@@ -15,10 +15,10 @@ export default function Home() {
   const { t, lang } = useLanguage();
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div className="portal-home min-h-screen bg-paper text-ink">
       {/* HERO */}
-      <section className="border-b border-hairline">
-        <div className="mx-auto grid max-w-7xl gap-16 px-6 py-24 md:grid-cols-[1.1fr_0.9fr] md:py-32">
+      <section className="portal-hero border-b border-hairline">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-16 md:grid-cols-[1.3fr_1fr]">
           <div>
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-india-green/30 bg-india-green/5 px-3 py-1 text-xs font-medium text-india-green">
               <span className="size-1.5 rounded-full bg-india-green" />
@@ -36,7 +36,7 @@ export default function Home() {
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
               {t("Prajatantra is a voting prototype that verifies your voter ID and face and records your vote on a blockchain.")}
             </p>
-            <div className="mt-10 flex flex-wrap items-center gap-4">
+            <div className="hero-actions mt-8 flex flex-wrap items-center gap-3">
               <Link
                 to="/login"
                 className="inline-flex items-center gap-2 rounded-md bg-saffron px-6 py-3 text-sm font-semibold text-paper shadow-sm hover:bg-saffron/90"
@@ -63,7 +63,7 @@ export default function Home() {
                 {t("How it works")}
               </a>
             </div>
-            <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 text-xs uppercase tracking-[0.18em] text-muted-foreground">
+            <div className="mt-9 flex flex-wrap items-center gap-x-3 gap-y-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
               <span>{t("Open-source prototype")}</span>
               <span className="text-hairline">·</span>
               <span>{t("Local or test network")}</span>
@@ -74,10 +74,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="relative flex items-center justify-center">
-            <div className="absolute inset-0 -z-10 rounded-full bg-linear-to-br from-saffron/10 via-paper to-india-green/10 blur-3xl" />
-            <Chakra size={320} className="h-auto max-w-full text-ashoka" spin />
-          </div>
+          <CivicSeal spin />
         </div>
       </section>
 
