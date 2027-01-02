@@ -52,7 +52,7 @@
     "eslint-plugin-regexp": "^3.3.3",
     "ganache": "^7.9.2",
     "globals": "^17.15.1",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.4",
     "truffle": "^5.11.5",
     "ts-node": "^10.9.2",
