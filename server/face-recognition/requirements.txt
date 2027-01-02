@@ -29,7 +29,7 @@ slowapi>=0.1.9
 redis>=8.2.1          # async-compatible Redis client
 
 # ── Utilities ─────────────────────────────────
-python-dotenv>=1.2.4
+python-dotenv>=1.2.5
 
 # ── Testing ───────────────────────────────────
 pytest>=9.2.0
